@@ -1,37 +1,17 @@
 <!doctype html>
-<html lang="es" data-perruleta>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Perruleta — OBS transparente</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body class="obs-mode transparent-mode" data-view="obs" data-game="v4">
-  <main class="app">
-    <section class="stage">
-      <div class="wheel-shell">
-        <canvas id="wheelCanvas" class="wheel-canvas" width="1400" height="1400"></canvas>
-        <img class="frame-image" src="assets/marco-ruleta.png" alt="">
-      </div>
-    </section>
-    <aside class="panel broadcast-panel">
-      <div class="featured-prize">
-        <p class="result-label">Premio actual</p>
-        <div class="featured-prize-card">
-          <img id="featuredPrizeImage" class="featured-prize-image is-hidden" alt="">
-          <p id="featuredPrizeText" class="featured-prize-text">Lista para girar</p>
-        </div>
-      </div>
-      <div class="result-card">
-        <p class="result-label">Premio</p>
-        <p id="resultText" class="result-text">Pulsa el botón para empezar.</p>
-        <p id="statusText" class="status-text">Lista para emitir.</p>
-      </div>
-    </aside>
-  </main>
-  <script src="core.js"></script><script type="module" src="../web-game.js"></script>
-</body>
-</html>
+<html lang="es" data-perruleta><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Perruleta 4.0 · PerriWeb</title><link rel="stylesheet" href="styles.css"></head>
+<body class="obs-mode transparent-mode" data-view="obs" data-game="v4"><main class="app">
+  <section class="stage" aria-label="Ruleta"><div class="wheel-shell"><canvas id="wheelCanvas" class="wheel-canvas" width="1200" height="1200"></canvas><img class="frame-image" src="assets/marco-ruleta.png" alt=""></div></section>
+  <div class="right-column">
+  <div id="spinReveal" class="spin-reveal" aria-live="polite" aria-hidden="true"><strong id="revealUser"></strong><img id="revealImage" alt=""></div>
+  <aside class="panel simple-panel">
+    <select id="userSelect" aria-label="Usuarios"><option value="">Selecciona usuario</option></select>
+    <div class="new-row"><input id="newUser" maxlength="60" placeholder="Nombre de usuario" aria-label="Nombre de usuario"><button id="addUser" class="small-button" type="button">Añadir usuario</button></div>
+    <select id="raffleSelect" hidden aria-label="Sorteo activo"></select>
+    <div class="spin-controls"><span id="spinsCount">Giros: 0 / 3</span><button id="redeemButton" class="small-button" type="button">Empezar de nuevo</button></div>
+    <button id="spinButton" class="spin-button" type="button">Girar</button>
+    <p id="statusText" class="sr-only" role="status"></p>
+    <div class="history-card"><h2>Premios de este sorteo</h2><p id="monthlyPrize" class="monthly-prize">—</p></div>
+  </aside>
+  </div>
+</main><script src="core.js"></script><script type="module" src="../web-game.js"></script></body></html>

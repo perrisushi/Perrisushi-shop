@@ -6,6 +6,19 @@ import {randomUUID} from 'node:crypto';
 import {createPerruletas} from '../backend/perruletas.mjs';
 import {sessionKey} from '../backend/security.mjs';
 
+test('los dos overlays reutilizan el menú visual de la vista de juego', async () => {
+  for (const kind of ['v4','classic']) {
+    const base=new URL('../games/perruletas/'+kind+'/',import.meta.url);
+    const editor=await readFile(new URL('index.html',base),'utf8');
+    const overlay=await readFile(new URL('obs.html',base),'utf8');
+    const menu=html=>html.match(/<aside class="panel simple-panel">[\s\S]*?<\/aside>/)?.[0];
+    assert.ok(menu(editor));
+    assert.equal(menu(overlay),menu(editor));
+    assert.ok(overlay.includes('id="spinReveal"'));
+    assert.ok(!overlay.includes('broadcast-panel'));
+  }
+});
+
 test('la compra con PC se limita a tres por usuario y sorteo', async () => {
   const db = new PGlite();
   try {
@@ -95,5 +108,36 @@ test('tres fragmentos dan un único boleto y la renovación reinicia los tres re
     assert.deepEqual(balances,{boleto_sorteo1:0,boleto_sorteo2:0,mini_sorteo:0});
     const round=(await db.query("SELECT number FROM public.pw2_perruleta_rounds WHERE game='v4' AND status='active'")).rows[0];
     assert.equal(round.number,2);
+  } finally { await db.close(); }
+});
+
+test('OBS refleja el usuario elegido y su progreso sin exponer la lista completa', async () => {
+  const db=new PGlite();
+  try {
+    await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated;
+      CREATE TABLE public.shop_players(nick text PRIMARY KEY,active boolean NOT NULL DEFAULT true);
+      CREATE TABLE public.shop_access(nick text PRIMARY KEY,active boolean NOT NULL DEFAULT true,is_admin boolean NOT NULL DEFAULT false);
+      CREATE TABLE public.shop_sessions(token text PRIMARY KEY,nick text,expires_at timestamptz);
+      CREATE TABLE public.shop_inventories(nick text PRIMARY KEY,boleto_sorteo1 integer NOT NULL DEFAULT 0,boleto_sorteo2 integer NOT NULL DEFAULT 0,mini_sorteo integer NOT NULL DEFAULT 0,updated_at timestamptz NOT NULL DEFAULT now());
+      CREATE TABLE public.shop_operations(nick text,action text);
+      INSERT INTO public.shop_players VALUES ('admin',true),('pepe',true);
+      INSERT INTO public.shop_access(nick,is_admin) VALUES ('admin',true),('pepe',false);
+      INSERT INTO public.shop_inventories(nick) VALUES ('admin'),('pepe');`);
+    const admin={nick:'admin',token:'x'.repeat(43)},key='a'.repeat(64);
+    await db.query("INSERT INTO public.shop_sessions(token,nick,expires_at) VALUES($1,'admin',now()+interval '1 day')",[sessionKey(admin.token)]);
+    await db.exec(await readFile(new URL('../sql/007-perruletas.sql',import.meta.url),'utf8'));
+    await db.exec(await readFile(new URL('../sql/008-perruletas-obs-seleccion.sql',import.meta.url),'utf8'));
+    const userId=(await db.query("SELECT id FROM public.pw2_perruleta_users WHERE nick='pepe'")).rows[0].id;
+    const pool={connect:async()=>({query:(...args)=>db.query(...args),release(){}})};
+    const service=createPerruletas({pool,schemaReady:true,obsKeys:{v4:key,classic:key}});
+    await service.execute(admin,{game:'classic',action:'selectUser',operationId:randomUUID(),userId});
+    const classic=await service.readObs('classic',key);
+    assert.deepEqual(classic.selectedUser,{id:userId,nick:'pepe'});
+    assert.deepEqual(classic.selectedRecord.classic_gems,{});
+    assert.deepEqual(classic.users,[]);
+    assert.deepEqual(classic.records,[]);
+    assert.equal((await service.readObs('v4',key)).selectedUser,null);
+    await service.execute(admin,{game:'classic',action:'selectUser',operationId:randomUUID(),userId:null});
+    assert.equal((await service.readObs('classic',key)).selectedUser,null);
   } finally { await db.close(); }
 });

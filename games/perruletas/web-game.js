@@ -1,6 +1,6 @@
 const game = document.body.dataset.game;
 const obs = document.body.dataset.view === 'obs';
-if (!obs) {
+{
   const fitEditor = () => {
     const scale = Math.min(window.innerWidth / 1600, window.innerHeight / 900);
     document.body.style.setProperty('--app-scale', String(Math.max(0.05, scale)));
@@ -39,7 +39,6 @@ function startSpinSound(spin) {
 const normalize = angle => ((angle % 360) + 360) % 360;
 function setStatus(message) {
   if ($('statusText')) $('statusText').textContent = message;
-  if (obs && $('resultText') && message) $('resultText').textContent = message;
 }
 function draw(angle = visualRotation) {
   const size = canvas.width, center = size / 2, radius = size * (game === 'v4' ? .35 : .405);
@@ -95,23 +94,6 @@ function imageElement(kind) {
 function reveal(spin) {
   if (!spin?.complete || !spin.prize || revealedSpinId === spin.id) return;
   revealedSpinId = spin.id;
-  if (obs) {
-    const won = game === 'classic' && state.round.winnerUserId === spin.userId;
-    if ($('resultText')) $('resultText').textContent = won ? '¡'+spin.user+' gana!' : spin.user;
-    if (won) {
-      $('featuredPrizeImage')?.classList.add('is-hidden');
-      if ($('featuredPrizeText')) $('featuredPrizeText').textContent='';
-      $('obsWinner').textContent=spin.user;
-      $('obsVictoryGems').replaceChildren(...core.GEMS.map(imageElement));
-      const victory=$('obsVictory');victory.hidden=false;victory.classList.remove('is-visible');void victory.offsetWidth;victory.classList.add('is-visible');
-      setTimeout(()=>{victory.hidden=true;victory.classList.remove('is-visible')},6000);
-    } else {
-      $('obsVictory') && ($('obsVictory').hidden=true);
-      $('featuredPrizeImage').src=images[spin.prize];$('featuredPrizeImage').classList.remove('is-hidden');
-      $('featuredPrizeText').textContent='';
-    }
-    return;
-  }
   const reveal=$('spinReveal');
   $('revealUser').textContent=spin.user;
   if (game === 'v4') $('revealImage').src=images[spin.prize];
@@ -126,13 +108,14 @@ function reveal(spin) {
 }
 function currentRecord() {return !selectedUser ? null : state?.records.find(row=>row.user_id===selectedUser) ?? {direct_tickets:0,pc_tickets:0,fragment_ticket:false,spins_remaining:0,classic_gems:{}};}
 function renderEditor() {
-  if (obs || !state) return;
-  const select=$('userSelect'),previous=selectedUser;
-  select.replaceChildren(new Option('Selecciona usuario',''),...state.users.map(u=>new Option(u.nick,u.id)));
-  selectedUser=state.users.some(u=>u.id===previous)?previous:'';select.value=selectedUser;
-  const record=currentRecord();
+  if (!state) return;
+  const select=$('userSelect');
+  selectedUser=state.selectedUser?.id??'';
+  select.replaceChildren(new Option('Selecciona usuario',''),...(obs ? state.selectedUser ? [new Option(state.selectedUser.nick,state.selectedUser.id)] : [] : state.users.map(u=>new Option(u.nick,u.id))));
+  select.value=selectedUser;
+  const record=obs ? state.selectedRecord : currentRecord();
   const spinning=Boolean(state.spin&&!state.spin.complete);
-  select.disabled=spinning||busy;
+  if (!obs) select.disabled=spinning||busy;
   $('spinButton').disabled=busy||spinning||!record||state.round.status!=='active'||game==='v4'&&record.spins_remaining<1;
   if (game === 'v4') {
     $('spinsCount').textContent='Giros: '+(record?.spins_remaining??0)+' / 3';
@@ -187,12 +170,12 @@ async function start() {
     const response=await fetch('/api/session',{credentials:'same-origin',cache:'no-store'});
     if(!response.ok)throw Error('Inicia sesión como administrador');
     csrf=response.headers.get('x-csrf-token')||'';
-    $('userSelect').onchange=event=>{selectedUser=event.target.value;renderEditor();window.parent!==window&&window.parent.postMessage({type:'perruleta-selected-user',userId:selectedUser},location.origin)};
+    $('userSelect').onchange=event=>{selectedUser=event.target.value;window.parent!==window&&window.parent.postMessage({type:'perruleta-selected-user',userId:selectedUser},location.origin);action('selectUser',{userId:selectedUser||null})};
     $('addUser').onclick=()=>{
       const input=$('newUser'),name=input.value.trim().toLocaleLowerCase('es-ES');
       const found=state?.users.find(u=>u.nick.toLocaleLowerCase('es-ES')===name);
       if(!found){setStatus('Selecciona una cuenta registrada en PerriWeb.');return}
-      selectedUser=found.id;input.value='';renderEditor();window.parent!==window&&window.parent.postMessage({type:'perruleta-selected-user',userId:selectedUser},location.origin);
+      selectedUser=found.id;input.value='';window.parent!==window&&window.parent.postMessage({type:'perruleta-selected-user',userId:selectedUser},location.origin);action('selectUser',{userId:selectedUser});
     };
     $('spinButton').onclick=()=>selectedUser&&action('spin',{userId:selectedUser});
     if(game==='v4')$('redeemButton').onclick=()=>selectedUser&&action('grantSpins',{userId:selectedUser});
@@ -203,5 +186,5 @@ async function start() {
 draw();start().catch(error=>setStatus(error.message));
 window.addEventListener('message',event=>{
   if(obs||event.origin!==location.origin||event.source!==window.parent||event.data?.type!=='perruleta-select-user')return;
-  if(state?.users.some(user=>user.id===event.data.userId)){selectedUser=event.data.userId;renderEditor()}
+  if(event.data.userId===''||state?.users.some(user=>user.id===event.data.userId)){selectedUser=event.data.userId;action('selectUser',{userId:selectedUser||null})}
 });

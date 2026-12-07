@@ -218,16 +218,16 @@ button { -webkit-tap-highlight-color: transparent; }
 .featured-prize-text { font-size: 1.25rem; }
 @media (max-width: 560px) { .ticket-card { grid-template-columns: repeat(2, 1fr); } .spin-controls { flex-wrap: wrap; } }
 
-html:has(body[data-view="editor"]), body[data-view="editor"] { background: transparent; }
-body[data-view="editor"] .app { background: transparent; }
+html:has(body:is([data-view="editor"],[data-view="obs"])), body:is([data-view="editor"],[data-view="obs"]) { background: transparent; }
+body:is([data-view="editor"],[data-view="obs"]) .app { background: transparent; }
 .simple-panel { gap: 14px; }
 .simple-panel #userSelect { width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 9px; color: var(--text); background: #291606; }
 .simple-panel .history-card ol { max-height: 260px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 
 /* Una composición fija: solo cambia su escala exterior. */
-body[data-view="editor"] { display: flex; align-items: center; justify-content: center; width: 100vw; height: 100vh; overflow: hidden; }
-body[data-view="editor"] .app {
+body:is([data-view="editor"],[data-view="obs"]) { display: flex; align-items: center; justify-content: center; width: 100vw; height: 100vh; overflow: hidden; }
+body:is([data-view="editor"],[data-view="obs"]) .app {
   flex: 0 0 1600px;
   width: 1600px;
   height: 900px;
@@ -239,10 +239,10 @@ body[data-view="editor"] .app {
   transform: scale(var(--app-scale, 1));
   transform-origin: center center;
 }
-body[data-view="editor"] .stage { min-height: 0; height: 844px; }
-body[data-view="editor"] .wheel-shell { width: 780px; }
-body[data-view="editor"] .panel { max-height: 844px; }
-body[data-view="editor"] .right-column { position: relative; width: 470px; }
+body:is([data-view="editor"],[data-view="obs"]) .stage { min-height: 0; height: 844px; }
+body:is([data-view="editor"],[data-view="obs"]) .wheel-shell { width: 780px; }
+body:is([data-view="editor"],[data-view="obs"]) .panel { max-height: 844px; }
+body:is([data-view="editor"],[data-view="obs"]) .right-column { position: relative; width: 470px; }
 .monthly-prize { margin: 0; min-height: 1.4em; color: var(--text); font-size: 1rem; line-height: 1.4; }
 .spin-reveal {
   position: absolute;
@@ -308,3 +308,7 @@ body[data-view="editor"] .right-column { position: relative; width: 470px; }
   85% { opacity: 1; transform: scale(1); }
   100% { opacity: 0; transform: scale(.93); }
 }
+
+/* OBS presenta exactamente el menú visual, sin controles operativos. */
+body[data-view="obs"] .panel { background: var(--panel); backdrop-filter: none; }
+body[data-view="obs"] .simple-panel :is(button,input,select) { pointer-events: none; }

@@ -2,10 +2,10 @@
 
 ## Activación
 
-1. Revisar y ejecutar `sql/007-perruletas.sql` en el mismo proyecto Supabase de PerriWeb.
+1. Revisar y ejecutar `sql/007-perruletas.sql` y después `sql/008-perruletas-obs-seleccion.sql` en el mismo proyecto Supabase de PerriWeb. Si 007 ya está instalado, ejecutar solo 008.
 2. Configurar `PW2_PERRULETA_V4_OBS_KEY` y `PW2_PERRULETA_CLASSIC_OBS_KEY` con dos valores hexadecimales independientes de 64 caracteres. Mantenerlos solo en el servidor.
 3. Desplegar la web y el backend juntos. El panel está en `/games/perruletas/index.html` y requiere una sesión con permiso de administrador.
-4. En OBS, usar fuentes de navegador separadas: `/games/perruletas/v4/obs.html#clave-hexadecimal` y `/games/perruletas/classic/obs.html#clave-hexadecimal`. La clave del fragmento no se envía en la solicitud de la página; el overlay la manda únicamente a la API mediante una cabecera. La URL completa debe mantenerse privada.
+4. En OBS, usar fuentes de navegador separadas: `/games/perruletas/v4/obs.html#clave-hexadecimal` y `/games/perruletas/classic/obs.html#clave-hexadecimal`. Cada overlay muestra el mismo menú visual que la vista de juego de la web y sigue el usuario seleccionado por el administrador; sus controles son solo una representación. La clave del fragmento no se envía en la solicitud de la página; el overlay la manda únicamente a la API mediante una cabecera. La URL completa debe mantenerse privada.
 
 ## Reglas
 

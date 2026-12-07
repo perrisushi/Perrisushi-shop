@@ -106,9 +106,10 @@ export function createPerruletas({pool, moderation, obsKeys = {}, schemaReady = 
     const r = await round(c, game);
     const users = overlay ? [] : (await c.query('SELECT u.id,u.nick FROM public.pw2_perruleta_users u JOIN public.shop_players p ON p.nick=u.nick ORDER BY lower(u.nick)')).rows;
     const records = overlay ? [] : (await c.query('SELECT user_id,direct_tickets,pc_tickets,fragment_ticket,fragments_obtained,spins_remaining,classic_gems,won_at FROM public.pw2_perruleta_progress WHERE round_id=$1', [r.id])).rows;
+    const selected = r.selected_user_id ? (await c.query('SELECT u.id,u.nick,p.direct_tickets,p.pc_tickets,p.fragment_ticket,p.fragments_obtained,p.spins_remaining,p.classic_gems,p.won_at FROM public.pw2_perruleta_users u LEFT JOIN public.pw2_perruleta_progress p ON p.user_id=u.id AND p.round_id=$1 WHERE u.id=$2', [r.id,r.selected_user_id])).rows[0] : null;
     const pending = (await c.query('SELECT s.id,s.user_id,u.nick,s.start_rotation,s.final_rotation,s.direct_before,s.started_at,s.awarded_at,s.prize_kind FROM public.pw2_perruleta_spins s JOIN public.pw2_perruleta_users u ON u.id=s.user_id WHERE s.round_id=$1 ORDER BY s.started_at DESC LIMIT 1', [r.id])).rows[0];
       const safeSpin = pending ? {id:pending.id,userId:pending.user_id,user:pending.nick,startRotation:pending.start_rotation,finalRotation:pending.final_rotation,directBefore:pending.direct_before,startedAt:pending.started_at,complete:Boolean(pending.awarded_at),...(pending.awarded_at?{prize:pending.prize_kind}:{})} : null;
-    return {game,round:{id:r.id,number:r.number,title:r.title,prize:r.prize,rotation:r.wheel_rotation,displayDirect:r.display_direct,status:r.status,winnerUserId:r.winner_user_id},users,records,spin:safeSpin,serverTime:new Date().toISOString()};
+    return {game,round:{id:r.id,number:r.number,title:r.title,prize:r.prize,rotation:r.wheel_rotation,displayDirect:r.display_direct,status:r.status,winnerUserId:r.winner_user_id},selectedUser:selected?{id:selected.id,nick:selected.nick}:null,selectedRecord:selected?{user_id:selected.id,direct_tickets:selected.direct_tickets??0,pc_tickets:selected.pc_tickets??0,fragment_ticket:selected.fragment_ticket??false,fragments_obtained:selected.fragments_obtained??0,spins_remaining:selected.spins_remaining??0,classic_gems:selected.classic_gems??{},won_at:selected.won_at}:null,users,records,spin:safeSpin,serverTime:new Date().toISOString()};
   }
 
   async function readAdmin(user, game) {
@@ -127,7 +128,7 @@ export function createPerruletas({pool, moderation, obsKeys = {}, schemaReady = 
   async function execute(user, body) {
     if (!body || typeof body !== 'object' || Array.isArray(body) || !GAMES.includes(body.game) || !UUID.test(body.operationId ?? '')) fail(400, 'invalid_request');
     const {game, action, operationId} = body;
-    if (!['spin','grantSpins','redeemFragments','setPrize','draw','newRound','correct'].includes(action)) fail(400, 'invalid_request');
+    if (!['spin','grantSpins','redeemFragments','setPrize','draw','newRound','correct','selectUser'].includes(action)) fail(400, 'invalid_request');
     return transaction(user, true, async c => {
       await settle(c, game);
       const prior = (await c.query('SELECT details FROM public.pw2_perruleta_audit WHERE action=$1 AND details->>\'operationId\'=$2 ORDER BY id DESC LIMIT 1', [action, operationId])).rows[0];
@@ -135,7 +136,11 @@ export function createPerruletas({pool, moderation, obsKeys = {}, schemaReady = 
       const r = await round(c, game, true);
       if (action !== 'newRound' && r.status !== 'active') fail(409, 'raffle_state');
       let result;
-      if (action === 'draw') {
+      if (action === 'selectUser') {
+        const selected = body.userId ? await player(c,body.userId) : null;
+        await c.query('UPDATE public.pw2_perruleta_rounds SET selected_user_id=$1 WHERE id=$2', [selected?.id??null,r.id]);
+        result={ok:true,selectedUserId:selected?.id??null};
+      } else if (action === 'draw') {
         if (game !== 'v4' || body.confirmed !== true) fail(400, 'invalid_request');
         const pending = (await c.query('SELECT 1 FROM public.pw2_perruleta_spins WHERE game=$1 AND awarded_at IS NULL', [game])).rows[0];
         if (pending) fail(409, 'spin_pending');
