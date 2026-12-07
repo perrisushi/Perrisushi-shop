@@ -16,7 +16,7 @@ files.push('games/perruletas/index.html','games/perruletas/admin.css','games/per
 for(const kind of ['v4','classic']){
  files.push(...['index.html','obs.html','core.js','styles.css'].map(name=>'games/perruletas/'+kind+'/'+name));
  for(const name of await readdir(resolve(root,'games/perruletas',kind,'assets')))
-  if(/^[\w-]+\.(?:png|webp)$/.test(name))files.push('games/perruletas/'+kind+'/assets/'+name);
+  if(/^[\w-]+\.(?:png|webp|wav)$/.test(name))files.push('games/perruletas/'+kind+'/assets/'+name);
 }
 for(const name of await readdir(resolve(root,'public/assets')))if(/^[\w-]+\.(webp|mp3|png)$/.test(name))files.push('public/assets/'+name);
 // Nunca publicar archivos antiguos o ajenos que hayan quedado en dist.

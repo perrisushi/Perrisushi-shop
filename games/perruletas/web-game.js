@@ -26,6 +26,16 @@ let state = null, selectedUser = '', visualRotation = 0, animationFrame = 0;
 let activeSpinId = '', revealedSpinId = '', csrf = '', busy = false, drawingDirect = 0;
 let clockOffset = 0, lastError = '';
 const duration = 4600;
+const spinSound = new Audio('assets/giro-ruleta-suave-v2.wav');
+spinSound.preload = 'auto';
+spinSound.volume = 0.28;
+function stopSpinSound() {spinSound.pause();spinSound.currentTime=0;}
+function startSpinSound(spin) {
+  spinSound.pause();
+  const elapsed=Math.max(0,Date.now()+clockOffset-Date.parse(spin.startedAt));
+  spinSound.currentTime=Math.min(duration-50,elapsed)/1000;
+  void spinSound.play().catch(()=>{ /* OBS o el navegador pueden bloquear audio sin interacción. */ });
+}
 const normalize = angle => ((angle % 360) + 360) % 360;
 function setStatus(message) {
   if ($('statusText')) $('statusText').textContent = message;
@@ -64,9 +74,10 @@ function draw(angle = visualRotation) {
   ctx.strokeStyle=game === 'v4' ? '#ffdb7b' : '#f5d485';ctx.stroke();
 }
 function setVisual(angle) { visualRotation = angle; draw(); }
-function clearAnimation() { cancelAnimationFrame(animationFrame); animationFrame=0; }
+function clearAnimation() { cancelAnimationFrame(animationFrame); animationFrame=0; stopSpinSound(); }
 function animate(spin) {
   clearAnimation(); activeSpinId = spin.id;
+  startSpinSound(spin);
   if (game === 'v4') drawingDirect = spin.directBefore ?? drawingDirect;
   const from = Number(spin.startRotation), to = Number(spin.finalRotation);
   function frame() {
@@ -74,7 +85,7 @@ function animate(spin) {
     const progress = Math.min(1,elapsed/duration), eased = 1 - (1-progress)**5;
     setVisual(from+(to-from)*eased);
     if (progress < 1) animationFrame=requestAnimationFrame(frame);
-    else {activeSpinId='';setVisual(normalize(to));}
+    else {stopSpinSound();activeSpinId='';setVisual(normalize(to));}
   }
   setStatus('Girando…'); frame();
 }

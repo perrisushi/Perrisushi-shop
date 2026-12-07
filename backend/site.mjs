@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {gzip as gzipCallback} from 'node:zlib';
 import {promisify} from 'node:util';
 import {publicPattern,wheelPattern,gamePath,gameHtml} from './public-paths.mjs';
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webp':'image/webp','.mp3':'audio/mpeg','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.json':'application/json','.woff2':'font/woff2'};
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webp':'image/webp','.mp3':'audio/mpeg','.wav':'audio/wav','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.json':'application/json','.woff2':'font/woff2'};
 const gzip=promisify(gzipCallback);
 export function serveSite({root=resolve(import.meta.dirname,'../dist'),authenticate=async()=>null,authorizeAdmin=async()=>false}={}){
  const obsPath='/games/perriland/obs.html',perrilandPath='/games/perriland/index.html';
