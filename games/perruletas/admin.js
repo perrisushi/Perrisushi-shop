@@ -4,7 +4,7 @@ const fields = {
   v4:[['spins_remaining','Giros disponibles'],['direct_tickets','Perriboletos de la ruleta'],['pc_tickets','Perriboletos comprados por PC']],
   classic:[['amarilla','Gema amarilla'],['azul','Gema azul'],['morada','Gema morada'],['naranja','Gema naranja'],['rosa','Gema rosa']]
 };
-function status(value) { $('status').textContent=value; }
+function status(value) { $('status').textContent=value==='perruletas_unavailable'?'No se pueden cargar los datos de las ruletas ahora mismo.':value; }
 function current() {return state?.records.find(row=>row.user_id===userId);}
 function sendSelection() { $('wheelFrame').contentWindow?.postMessage({type:'perruleta-select-user',userId},location.origin); }
 async function load() {
@@ -19,8 +19,7 @@ function render() {
   const select=$('user');
   select.replaceChildren(new Option('Selecciona usuario',''),...state.users.map(u=>new Option(u.nick,u.id)));
   if(!state.users.some(u=>u.id===userId))userId='';select.value=userId;
-  const p=current(),gems=p?.classic_gems??{},name=state.users.find(u=>u.id===state.round.winnerUserId)?.nick;
-  $('roundInfo').textContent=(game==='v4'?'Sorteo ':'Ronda ')+state.round.number+(name?' · Ganó '+name:'');
+  const p=current(),gems=p?.classic_gems??{};
   if(document.activeElement!==$('prize'))$('prize').value=state.round.prize||'';
   $('progress').textContent=game==='v4'
     ? 'Ruleta: '+(p?.direct_tickets??0)+'/3 · PC: '+(p?.pc_tickets??0)+'/3 · Fragmentos recibidos: '+(p?.fragments_obtained??0)+'/3 · Canje: '+(p?.fragment_ticket?'1':'0')+'/1 · Total: '+((p?.direct_tickets??0)+(p?.pc_tickets??0)+(p?.fragment_ticket?1:0))+'/7 · Giros: '+(p?.spins_remaining??0)
@@ -50,6 +49,7 @@ async function perform(action,extra={}) {
 async function switchGame(next) {
   if(next===game)return;game=next;state=null;userId='';
   document.querySelectorAll('nav button').forEach(button=>button.classList.toggle('active',button.dataset.game===game));
+  $('v4Actions').hidden=game!=='v4';
   $('gameTitle').textContent=game==='v4'?'Perruleta 4.0':'Perruleta Classic';
   $('wheelFrame').src=game+'/index.html';$('wheelFrame').title=$('gameTitle').textContent;
   status('Cargando…');try{await load();status('Lista para administrar.')}catch(error){status(error.message)}

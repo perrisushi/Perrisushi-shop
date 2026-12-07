@@ -451,7 +451,7 @@ function mapDailyPassRewardItemForClient(item) {
     case "duelo":
       return { type: "duelo", qty, label: "Ticket Duelo", icon: "./assets/duelo.png" };
     case "monedas":
-      return { type: "monedas", qty, label: "Monedas", icon: "./assets/moneda.png" };
+      return { type: "monedas", qty, label: "Monedas", icon: "./assets/moneda.webp" };
     case "polvoGema":
       return { type: "polvoGema", qty, label: "Gemas", icon: "./assets/gemas-moneda.png" };
     case "perricita":

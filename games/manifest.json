@@ -7,7 +7,7 @@
     },
     {
       "path": "games/original/index-production.html",
-      "sha256": "7850884bdcaa0ba046366c31bd1d01f91ac58ec4d94a86b84dd76a8073db7d74"
+      "sha256": "a74d172c09b789c59d322907e9ba83ee34198dc0c03501528a16fd969332082e"
     },
     {
       "path": "games/original/perrirpg.css",
@@ -1195,7 +1195,7 @@
     },
     {
       "path": "games/original/assets/perricofre1-cerrado.png",
-      "sha256": "50184cfe51b88f7a460a32285be6dd4130bb77c27c048ff3d9b242f1b61f5e85"
+      "sha256": "eae3c24e445e156bdc1bdb5c17ea914000ea61a73ce5bdd05a537250b1bce9d1"
     },
     {
       "path": "games/original/assets/perricofres-minijuego-abierto.png",
@@ -1708,6 +1708,10 @@
     {
       "path": "games/perriland/assets/extras/moneda-pc.png",
       "sha256": "5173ed0547fff3c5e1391ebaa56aad4d9aa7f01e1d5cf441d66c8e895776cf02"
+    },
+    {
+      "path": "games/original/assets/moneda.webp",
+      "sha256": "28908181252babfb20392daf929b215e12029bab2b08acae02257d8a3e10e3d2"
     }
   ]
 }

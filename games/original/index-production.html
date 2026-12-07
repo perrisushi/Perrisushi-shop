@@ -6689,7 +6689,7 @@
                 <p class="cards-text">Cada tirada consume 1 moneda, pero tienes 1 gratis al dia. Elige una carta y descubre si te llevas mas monedas, un Duelo o un Perricofre de minijuego.</p>
               </div>
               <div class="cards-resource">
-                <img src="./assets/moneda.png" alt="Monedas">
+                <img src="./assets/moneda.webp" alt="Monedas">
                 <div>
                   <span class="field-label">Saldo</span>
                   <strong id="cardsHeroCoinCount">0</strong>
@@ -6725,7 +6725,7 @@
                 </div>
                 <article id="chestResultPanel" class="chest-result" hidden>
                   <div class="chest-result-top">
-                    <img id="chestResultIcon" class="chest-result-icon" src="./assets/moneda.png" alt="">
+                    <img id="chestResultIcon" class="chest-result-icon" src="./assets/moneda.webp" alt="">
                     <p id="chestResultTag" class="chest-result-tag">Cofre</p>
                   </div>
                   <h2 id="chestResultName" class="chest-result-name">Premio</h2>
@@ -7229,7 +7229,7 @@
       perriCasillasCooldownUntil: 0
     };
     const cardPrizeTable = [
-      { label: "+2 Monedas", weight: 4, type: "coin", icon: "./assets/moneda.png" },
+      { label: "+2 Monedas", weight: 4, type: "coin", icon: "./assets/moneda.webp" },
       { label: "Duelo", weight: 14, type: "duel", icon: "./assets/duelo.png" },
       { label: "+1 Perricofre de minijuego", weight: 12, type: "perriChest", icon: "./assets/perricofres-minijuego-cerrado.png" }
     ];
@@ -7526,7 +7526,7 @@
       { key: "perriCofres", image: "./assets/perricofre1-cerrado.png", name: "Perricofres", effect: "Se abren directamente desde el inventario y entregan premios del Perricofre." },
       { key: "perriCofresMinijuego", image: "./assets/perricofres-minijuego-cerrado.png", name: "Perricofres de minijuego", effect: "Se consiguen al ganar duelos y se abren directamente desde el inventario." },
       { key: "perricita", image: "./assets/perricita.png", name: "Perricita", effect: "Mejora el porcentaje de exito al intentar mejorar equipo." },
-      { key: "monedas", image: "./assets/moneda.png", name: "Monedas", effect: "Se usa para jugar a PerriCasillas." },
+      { key: "monedas", image: "./assets/moneda.webp", name: "Monedas", effect: "Se usa para jugar a PerriCasillas." },
       { key: "duelo", image: "./assets/duelo.png", name: "Duelo", effect: "Se consume al lanzar un ataque en el minijuego de Ataque." },
       { key: "boletoSorteo2", image: "./assets/icono-boleto.png", name: "Boleto de Sorteo 2", effect: "Boleto acumulable para sorteos especiales. Maximo 3 por usuario." },
       { key: "miniSorteo", image: "./assets/icono-boleto.png", name: "MiniSorteo", effect: "Participacion obtenida en PerriCasillas." },
@@ -8752,7 +8752,7 @@
         return { icon: "./assets/perricita.png", note: "Perricita" };
       }
       if (kind === "monedas") {
-        return { icon: "./assets/moneda.png", note: "Monedas para PerriCasillas" };
+        return { icon: "./assets/moneda.webp", note: "Monedas para PerriCasillas" };
       }
       if (kind === "pc") {
         return { icon: "", note: "PerriCoins para la tienda" };
@@ -9063,7 +9063,7 @@
         return { icon: "./assets/gemas-moneda.png", copy: "Las Gemas se suman al instante a tu inventario." };
       }
       if (label.endsWith("PC")) {
-        return { icon: "./assets/moneda.png", copy: "Los PC se suman al momento y quedan registrados en tu inventario." };
+        return { icon: "./assets/moneda.webp", copy: "Los PC se suman al momento y quedan registrados en tu inventario." };
       }
       return { icon: "", copy: "Tu premio ya se ha guardado en la base de datos." };
     }

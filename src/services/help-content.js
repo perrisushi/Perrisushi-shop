@@ -4,7 +4,7 @@ export const itemCatalog=Object.freeze({
   "perri_cofres": {
     "name": "Perricofres",
     "description": "Al abrirlo, puede dar 1 fragmento de Perriboleto (5 %).",
-    "image": "./public/assets/objeto-perricofre.webp"
+    "image": "./public/assets/objeto-perricofre.png"
   },
   "perri_cofres_minijuego": {
     "name": "Perricofres de minijuego",

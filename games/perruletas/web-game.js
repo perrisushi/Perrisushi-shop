@@ -14,7 +14,7 @@ const ctx = canvas.getContext('2d');
 const $ = id => document.getElementById(id);
 const kinds = game === 'v4' ? ['ticket','chest','coins','gems'] : core.GEMS;
 const images = game === 'v4'
-  ? {ticket:'assets/perriboleto.png',chest:'assets/perricofre.png',coins:'assets/moneda.png',gems:'assets/bolsa-gemas.png'}
+  ? {ticket:'assets/perriboleto.png',chest:'assets/perricofre.png',coins:'assets/moneda.webp',gems:'assets/bolsa-gemas.png'}
   : Object.fromEntries(kinds.map(kind => [kind,'assets/gema-' + kind + '.png']));
 const colors = game === 'v4'
   ? {ticket:'#ae4a9f',chest:'#1b69b1',coins:'#e2a123',gems:'#7233a0'}
