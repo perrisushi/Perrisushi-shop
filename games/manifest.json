@@ -1558,6 +1558,10 @@
       "sha256": "05e702503e107f48321e11033f5eff9011802d7f500e9662ab3d92cdd4e58a91"
     },
     {
+      "path": "games/original/assets/moneda.webp",
+      "sha256": "28908181252babfb20392daf929b215e12029bab2b08acae02257d8a3e10e3d2"
+    },
+    {
       "path": "games/perriland/access-control.js",
       "sha256": "c8e2b4cde75814fdf4e061129325e477f79f8657a3aa8e09b3d050471f6e25d3"
     },
@@ -1708,10 +1712,6 @@
     {
       "path": "games/perriland/assets/extras/moneda-pc.png",
       "sha256": "5173ed0547fff3c5e1391ebaa56aad4d9aa7f01e1d5cf441d66c8e895776cf02"
-    },
-    {
-      "path": "games/original/assets/moneda.webp",
-      "sha256": "28908181252babfb20392daf929b215e12029bab2b08acae02257d8a3e10e3d2"
     }
   ]
 }
