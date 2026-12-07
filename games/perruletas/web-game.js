@@ -170,12 +170,12 @@ async function start() {
     const response=await fetch('/api/session',{credentials:'same-origin',cache:'no-store'});
     if(!response.ok)throw Error('Inicia sesión como administrador');
     csrf=response.headers.get('x-csrf-token')||'';
-    $('userSelect').onchange=event=>{selectedUser=event.target.value;window.parent!==window&&window.parent.postMessage({type:'perruleta-selected-user',userId:selectedUser},location.origin);action('selectUser',{userId:selectedUser||null})};
+    $('userSelect').onchange=event=>{selectedUser=event.target.value;if(window.parent!==window)window.parent.postMessage({type:'perruleta-selected-user',userId:selectedUser},location.origin);else action('selectUser',{userId:selectedUser||null})};
     $('addUser').onclick=()=>{
       const input=$('newUser'),name=input.value.trim().toLocaleLowerCase('es-ES');
       const found=state?.users.find(u=>u.nick.toLocaleLowerCase('es-ES')===name);
       if(!found){setStatus('Selecciona una cuenta registrada en PerriWeb.');return}
-      selectedUser=found.id;input.value='';window.parent!==window&&window.parent.postMessage({type:'perruleta-selected-user',userId:selectedUser},location.origin);action('selectUser',{userId:selectedUser});
+      selectedUser=found.id;input.value='';if(window.parent!==window)window.parent.postMessage({type:'perruleta-selected-user',userId:selectedUser},location.origin);else action('selectUser',{userId:selectedUser});
     };
     $('spinButton').onclick=()=>selectedUser&&action('spin',{userId:selectedUser});
     if(game==='v4')$('redeemButton').onclick=()=>selectedUser&&action('grantSpins',{userId:selectedUser});
@@ -186,5 +186,5 @@ async function start() {
 draw();start().catch(error=>setStatus(error.message));
 window.addEventListener('message',event=>{
   if(obs||event.origin!==location.origin||event.source!==window.parent||event.data?.type!=='perruleta-select-user')return;
-  if(event.data.userId===''||state?.users.some(user=>user.id===event.data.userId)){selectedUser=event.data.userId;action('selectUser',{userId:selectedUser||null})}
+  if(event.data.userId===''||state?.users.some(user=>user.id===event.data.userId))selectedUser=event.data.userId;
 });

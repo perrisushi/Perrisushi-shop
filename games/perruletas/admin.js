@@ -7,10 +7,16 @@ const fields = {
 function status(value) { $('status').textContent=value==='perruletas_unavailable'?'No se pueden cargar los datos de las ruletas ahora mismo.':value; }
 function current() {return state?.records.find(row=>row.user_id===userId);}
 function sendSelection() { $('wheelFrame').contentWindow?.postMessage({type:'perruleta-select-user',userId},location.origin); }
+function selectUser(next) {
+  if(busy||next===userId)return;
+  userId=next;render();sendSelection();
+  perform('selectUser',{userId:next||null});
+}
 async function load() {
   const response=await fetch('/api/perruletas/admin/state?game='+game,{credentials:'same-origin',cache:'no-store'});
   const data=await response.json();if(!response.ok)throw Error(data.error||'No se pudo cargar');
   const old=state?.round.id;state=data;
+  if(!busy)userId=data.selectedUser?.id??'';
   if(old!==data.round.id) $('prize').value=data.round.prize||'';
   render();
 }
@@ -35,6 +41,7 @@ function render() {
   $('redeem').disabled=busy||!p||p.fragment_ticket||p.pc_tickets>=3;
   $('drawWinner').disabled=busy||game!=='v4'||state.round.status!=='active';
   $('correct').disabled=busy||!userId;
+  select.disabled=busy;
   $('savePrize').disabled=busy;
   $('renew').disabled=busy;
 }
@@ -44,7 +51,7 @@ async function perform(action,extra={}) {
     const response=await fetch('/api/perruletas/admin/action',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({game,action,operationId:crypto.randomUUID(),...extra})});
     const result=await response.json();if(!response.ok)throw Error(result.error||'No se pudo guardar');
     await load();status('Cambio guardado.');
-  }catch(error){status(error.message)}finally{busy=false;render()}
+  }catch(error){if(action==='selectUser'){userId=state?.selectedUser?.id??'';sendSelection()}status(error.message)}finally{busy=false;render()}
 }
 async function switchGame(next) {
   if(next===game)return;game=next;state=null;userId='';
@@ -56,10 +63,10 @@ async function switchGame(next) {
 }
 window.addEventListener('message',event=>{
   if(event.origin!==location.origin||event.source!==$('wheelFrame').contentWindow||event.data?.type!=='perruleta-selected-user')return;
-  if(state?.users.some(u=>u.id===event.data.userId)){userId=event.data.userId;render()}
+  if(event.data.userId===''||state?.users.some(u=>u.id===event.data.userId))selectUser(event.data.userId);
 });
 document.querySelectorAll('nav button').forEach(button=>button.onclick=()=>switchGame(button.dataset.game));
-$('user').onchange=event=>{userId=event.target.value;render();sendSelection()};
+$('user').onchange=event=>selectUser(event.target.value);
 $('savePrize').onclick=()=>perform('setPrize',{prize:$('prize').value});
 $('redeem').onclick=()=>userId&&perform('redeemFragments',{userId});
 $('drawWinner').onclick=()=>{if(confirm('¿Sortear ya el ganador? Cada uno de los hasta 7 boletos por usuario tendrá la misma probabilidad.'))perform('draw',{confirmed:true})};
