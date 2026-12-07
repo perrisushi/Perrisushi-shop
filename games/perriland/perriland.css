@@ -2,3 +2,18 @@
 
 .actions button{touch-action:none}
 
+
+/* El paisaje pertenece a la web. La imagen del terreno y las colisiones conservan su escala. */
+:root{--perriland-landscape:url("assets/valle.svg")}
+.room-content{display:flex;flex-direction:column;flex:1;min-height:0;gap:6px}
+#stage::before{content:"";position:absolute;inset:0;background:var(--perriland-landscape) center/contain no-repeat;pointer-events:none}
+#scene{position:relative}
+#live{min-width:0;font:14px system-ui}
+#live summary{width:fit-content;max-width:100%;cursor:pointer;padding:10px 4px}
+#live a{display:inline-block;padding:7px 4px;color:inherit}
+#twitch-player iframe{display:block;border:0;width:100%;height:auto;aspect-ratio:16/9;min-height:300px}
+.room-content:has(#twitch-player iframe){overflow:auto}
+.room-content:has(#twitch-player iframe) #stage{min-height:180px}
+@media(min-width:1000px) and (min-height:470px){
+ .room-content:has(#twitch-player iframe){display:grid;grid-template-columns:minmax(0,1fr) minmax(400px,36%);align-items:stretch}
+}

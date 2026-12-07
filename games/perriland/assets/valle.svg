@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#254c55"/>
+      <stop offset=".63" stop-color="#77968a"/>
+      <stop offset="1" stop-color="#ccc49b"/>
+    </linearGradient>
+    <radialGradient id="dawn">
+      <stop stop-color="#fff2c4" stop-opacity=".65"/>
+      <stop offset="1" stop-color="#fff2c4" stop-opacity="0"/>
+    </radialGradient>
+    <path id="pine" d="M0 0 23 45 14 42 36 71 24 67 47 100 7 93 7 112-7 112-7 93-47 100-24 67-36 71-14 42-23 45Z"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1920v1080H0z"/>
+  <ellipse cx="1320" cy="480" rx="470" ry="350" fill="url(#dawn)"/>
+  <g fill="#e1d9ab" opacity=".22">
+    <path d="M42 337q95-54 205-39 82-51 212-14 83 9 147 43-207-15-334 8-147 16-230 2Z"/>
+    <path d="M1130 266q121-57 267-24 124-32 280 23-135 3-257 17-176 12-290-16Z"/>
+    <path d="M766 462q102-43 253-28 126-17 190 17-205 25-443 11Z"/>
+  </g>
+  <path fill="#729188" d="M0 620 165 465 310 534 460 388 606 467 725 615 887 540 1030 672 1136 589 1230 640 1390 460 1470 510 1615 330 1728 418 1920 599v481H0Z"/>
+  <path fill="#587d75" d="M0 650 140 593 275 674 428 540 510 519 626 673 760 727 934 658 1070 726 1207 650 1330 701 1503 607 1634 672 1810 529 1920 575v505H0Z"/>
+  <path fill="#3e645b" d="M0 789q231-168 451-71t375 105q214-134 448-23 100 12 239-75t407-1v356H0Z"/>
+  <path fill="#30534a" d="M0 858q180-102 367-10t378 66q154-77 348-37t322-7q293-117 505-60v270H0Z"/>
+  <g fill="#294940">
+    <use href="#pine" transform="translate(37 677) scale(1.85)"/><use href="#pine" transform="translate(116 727) scale(1.5)"/>
+    <use href="#pine" transform="translate(224 779) scale(1.2)"/><use href="#pine" transform="translate(318 822) scale(.8)"/>
+    <use href="#pine" transform="translate(1524 791) scale(.9)"/><use href="#pine" transform="translate(1628 729) scale(1.35)"/>
+    <use href="#pine" transform="translate(1734 705) scale(1.6)"/><use href="#pine" transform="translate(1856 641) scale(2.2)"/>
+  </g>
+  <path fill="#243f38" d="M0 937q219-78 431 18t569 5q290-62 477-13t443-41v174H0Z"/>
+</svg>

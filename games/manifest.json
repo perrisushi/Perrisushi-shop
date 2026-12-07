@@ -1579,7 +1579,7 @@
     },
     {
       "path": "games/perriland/index.html",
-      "sha256": "f498d235420ffe438b6c83b8f86e5128e7193c710f311b47667b90a94ae680bb"
+      "sha256": "ce669680a7652c172cd3a1ed836152cc76bf8cc3089caaa0ff6461b741b5fcfc"
     },
     {
       "path": "games/perriland/jetpack-render.js",
@@ -1590,12 +1590,24 @@
       "sha256": "5d45a1eee8c7bd1ee5dfcdc2f6e2afc981f1105ec77d37e1aa737b58829a1d2e"
     },
     {
+      "path": "games/perriland/obs.css",
+      "sha256": "4ee763ef241f3b8e4f9b1a936d2618b6f9d226b8c9455f9d2ee81a26830c9d8b"
+    },
+    {
+      "path": "games/perriland/obs.html",
+      "sha256": "de9f63426eb38ce7696ecf6d4420a3e32934f8c4b73e1dd296d00d7c4f48d930"
+    },
+    {
+      "path": "games/perriland/obs.js",
+      "sha256": "08e1958887075d85efddfc048539ff6c8f08bd160eed00e1e02d7e533f13a34f"
+    },
+    {
       "path": "games/perriland/overlay.js",
-      "sha256": "ca9e59a83c369d1d719a8054cb625757c989e47a5b823c03b63e9ff8714d172e"
+      "sha256": "c85805ef15c75e2fee8cc3a5606c985916868d4c91014c9db1898670809f672a"
     },
     {
       "path": "games/perriland/perriland.css",
-      "sha256": "b774b6a655b722fbbb051b79ecac74a86919370f975535c2239fea4cbd8f90a2"
+      "sha256": "eeab3847c873bc3099896b924eba5257cd2db8fdea4f0607832c21b8d9f1bedd"
     },
     {
       "path": "games/perriland/perriland.js",
@@ -1634,8 +1646,16 @@
       "sha256": "72378751e36e4d305bbe2f10babcca438eda116fc0d9efa6130048cc5c788357"
     },
     {
+      "path": "games/perriland/twitch.js",
+      "sha256": "874f0b106462278f608a542f6c653f682c7957d95a1151df3b2335f32ef15712"
+    },
+    {
       "path": "games/perriland/weapons-view.js",
       "sha256": "a0652ebe25d859443a6849ea10e00e8529c214740e561b0ebc95e23376569675"
+    },
+    {
+      "path": "games/perriland/assets/valle.svg",
+      "sha256": "1aec644ad9accbee3670498da2a5ccf45c3fb377b32c11ebd014b10fd3d8ffc7"
     },
     {
       "path": "games/perriland/assets/terreno/plataformas.png",

@@ -1,5 +1,7 @@
 # PERRILAND — integración local preparada
 
+[Vista OBS, fondo web y Twitch](obs-y-twitch.md)
+
 Fecha: 4 de noviembre de 2026.
 
 Checkout: `C:\Users\borja\Documents\GitHub\Perrisushi-shop` (origen `perrisushi/Perrisushi-shop`). Se identificó como la copia reciente con administración, sesiones persistentes, cosméticos y optimizaciones. No se modificó la copia antigua de F:.
@@ -42,7 +44,7 @@ Los checkpoints periódicos son de cinco segundos y se confirman también al inc
 - El WebSocket `/perriland/socket` requiere un ticket efímero de un solo uso, asociado a esa misma sesión, y el Origin configurado. No se pasan credenciales en la URL.
 - Se revalida la sesión en segundo plano; las operaciones admin se comprueban de nuevo en cada acción y los efectos económicos dentro de su propia transacción.
 - Payloads acotados, secuencias monotónicas, controles limitados a direcciones/acciones y protección contra conexiones lentas. Son límites técnicos de transporte, no de participantes.
-- Los recursos públicos de PERRILAND son código e imágenes sin identidad ni saldos, de modo que su descarga no repite consultas privadas. Su HTML, API, conexión y acciones sí están protegidos. Los demás juegos conservan sus reglas de acceso anteriores.
+- Los recursos públicos de PERRILAND son código e imágenes sin identidad ni saldos, de modo que su descarga no repite consultas privadas. El documento jugable, la API y la conexión de juego exigen sesión. La vista OBS tiene su propia autorización de solo lectura. Los demás juegos conservan sus reglas de acceso anteriores.
 - Una conexión PostgreSQL de sesión mantiene el bloqueo de líder. Otra instancia no crea una segunda sala independiente. Para esta versión se configura **una réplica de Railway**; no se ha añadido un sistema de enrutamiento entre varias réplicas.
 - La conexión de sesión dedicada requiere PostgreSQL directo o pooler en modo sesión. No se admite el pooler de transacciones 6543. Se mantienen las comprobaciones TLS existentes.
 

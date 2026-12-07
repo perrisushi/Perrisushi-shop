@@ -33,9 +33,11 @@ export function createFrontendServer({apiTarget=process.env.API_TARGET??'http://
   return site(request,response);
  });
  server.on('upgrade',(req,socket,head)=>{
-  if(req.url!=='/perriland/socket'){socket.destroy();return;}
+  const observer=req.url==='/perriland/obs/socket';
+  if(!observer&&req.url!=='/perriland/socket'){socket.destroy();return;}
   const headers={host:target.host};for(const key of ['cookie','origin','connection','upgrade','sec-websocket-key','sec-websocket-version','sec-websocket-protocol'])if(req.headers[key])headers[key]=req.headers[key];
-  const upstream=http.request(new URL('/perriland/socket',target),{headers,timeout:10000});
+  if(observer)delete headers.cookie;
+  const upstream=http.request(new URL(req.url,target),{headers,timeout:10000});
   upstream.on('upgrade',(response,peer,peerHead)=>{const reply=['HTTP/1.1 101 Switching Protocols'];for(const key of ['upgrade','connection','sec-websocket-accept','sec-websocket-protocol'])if(response.headers[key])reply.push(key+': '+response.headers[key]);socket.write(reply.join('\r\n')+'\r\n\r\n');if(head.length)peer.write(head);if(peerHead.length)socket.write(peerHead);peer.on('error',()=>socket.destroy());socket.on('error',()=>peer.destroy());socket.on('close',()=>peer.destroy());peer.on('close',()=>socket.destroy());socket.pipe(peer).pipe(socket);});
   upstream.on('response',()=>socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'));upstream.on('timeout',()=>upstream.destroy());upstream.on('error',()=>socket.destroy());upstream.end();
  });
