@@ -1,5 +1,13 @@
 const game = document.body.dataset.game;
 const obs = document.body.dataset.view === 'obs';
+if (!obs) {
+  const fitEditor = () => {
+    const scale = Math.min(window.innerWidth / 1600, window.innerHeight / 900);
+    document.body.style.setProperty('--app-scale', String(Math.max(0.05, scale)));
+  };
+  window.addEventListener('resize', fitEditor);
+  fitEditor();
+}
 const core = game === 'v4' ? window.PerruletaCore : window.PerruletaClassicCore;
 const canvas = document.getElementById('wheelCanvas');
 const ctx = canvas.getContext('2d');
