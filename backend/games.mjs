@@ -113,6 +113,25 @@ export function createGames({pool,legacy,enabled=false,sourceCompatible=true,mod
    const gear=new Set(['espada','espadaLv2','espadaLv3','espadaLegendaria','escudo','escudoMadera','escudoMetal','escudoLegendario','cuchillo','collar','cascoSushi','guantesSushi','pecheraSushi','pantalonesSushi','botasSushi','pinzaReal']);
    const result=JSON.parse(JSON.stringify(raw,(key,value)=>['sessionToken','code_hash','password_hash','token'].includes(key)?undefined:key==='defenderInventory'&&value?Object.fromEntries(Object.entries(value).filter(([field])=>gear.has(field))):value));
    if(!result?.ok){await client.query('ROLLBACK');return result??{ok:false,error:'game_failed'}}
+   if(body.action==='publicShopOpenInventoryChest'&&(await client.query("SELECT EXISTS(SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name='pw2_perruleta_rounds') AS installed")).rows[0]?.installed){
+    const chance=body.chestType==='perriCofres'?0.05:0.025;
+    const round=(await client.query("SELECT id FROM public.pw2_perruleta_rounds WHERE game='v4' AND status='active' LIMIT 1")).rows[0];
+    if(round){
+     const owner=(await client.query('SELECT id FROM public.pw2_perruleta_users WHERE nick=$1',[user.nick])).rows[0];
+     if(!owner)throw new BackendError(503,'games_unavailable');
+     await client.query('INSERT INTO public.pw2_perruleta_progress(round_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING',[round.id,owner.id]);
+     const progress=(await client.query('SELECT fragments_obtained FROM public.pw2_perruleta_progress WHERE round_id=$1 AND user_id=$2 FOR UPDATE',[round.id,owner.id])).rows[0];
+     const fragments=(await client.query('SELECT mini_sorteo FROM public.shop_inventories WHERE nick=$1 FOR UPDATE',[user.nick])).rows[0];
+     if(progress&&Number(progress.fragments_obtained)<3&&fragments&&Number(fragments.mini_sorteo)<3&&Math.random()<chance){
+      await client.query('UPDATE public.pw2_perruleta_progress SET fragments_obtained=fragments_obtained+1,updated_at=now() WHERE round_id=$1 AND user_id=$2',[round.id,owner.id]);
+      await client.query('UPDATE public.shop_inventories SET mini_sorteo=mini_sorteo+1,updated_at=now() WHERE nick=$1',[user.nick]);
+      const reward={kind:'miniSorteo',label:'1 Fragmento de Perriboleto',quantity:1,inventoryDelta:{miniSorteo:1}};
+      result.rewardBundle.rewards.push(reward);
+      result.rewardBundle.bonusReward=reward;
+      result.inventory.miniSorteo=Number(fragments.mini_sorteo)+1;
+     }
+    }
+   }
    if(trackedChest){const consumed=await client.query("UPDATE public.shop_inventory_chests SET status='opened',opened_at=now(),updated_at=now() WHERE chest_id=$1 AND nick=$2 AND status='available' RETURNING chest_id",[trackedChest.chest_id,user.nick]);if(consumed.rows.length!==1)throw new BackendError(409,'operation_conflict')}
    if(recordOperation)await client.query('INSERT INTO public.shop_operations(operation_id,nick,action,response,created_at) VALUES($1,$2,$3,$4,now())',[op,user.nick,body.action,JSON.stringify({fingerprint,result})]);
    await client.query('COMMIT');return result;

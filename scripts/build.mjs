@@ -12,6 +12,12 @@ files.push('src/services/admin-ui.js','src/admin.css','src/services/cache-policy
 for(const name of await readdir(resolve(root,'public/assets/perrilogos'),{recursive:true}))if(/^(fondo-logo|logo|marco-basico)[\\/][\w-]+\.png$/.test(name))files.push('public/assets/perrilogos/'+name.replaceAll('\\','/'));
 files.push('src/game-window.js','src/game-window.css','src/game-presentation.js','src/game-presentation.css');
 files.push(...JSON.parse(await readFile(resolve(root,'games/manifest.json'),'utf8')).files.map(f=>f.path));
+files.push('games/perruletas/index.html','games/perruletas/admin.css','games/perruletas/admin.js','games/perruletas/web-game.js');
+for(const kind of ['v4','classic']){
+ files.push(...['index.html','obs.html','core.js','styles.css'].map(name=>'games/perruletas/'+kind+'/'+name));
+ for(const name of await readdir(resolve(root,'games/perruletas',kind,'assets')))
+  if(/^[\w-]+\.(?:png|webp)$/.test(name))files.push('games/perruletas/'+kind+'/assets/'+name);
+}
 for(const name of await readdir(resolve(root,'public/assets')))if(/^[\w-]+\.(webp|mp3|png)$/.test(name))files.push('public/assets/'+name);
 // Nunca publicar archivos antiguos o ajenos que hayan quedado en dist.
 try{for(const entry of await readdir(resolve(root,'dist'),{recursive:true,withFileTypes:true}))if(entry.isFile()){

@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="es" data-perruleta><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Herramientas · Perruletas</title><link rel="stylesheet" href="admin.css"></head>
+<body><header><a href="/">← PerriWeb</a><h1>Herramientas</h1><nav aria-label="Perruletas"><button data-game="v4" class="active">Perruleta 4.0</button><button data-game="classic">Perruleta Classic</button></nav></header>
+<main><section class="preview" aria-label="Perruleta seleccionada"><iframe id="wheelFrame" title="Perruleta 4.0" src="v4/index.html"></iframe></section>
+<aside class="tools"><h2 id="gameTitle">Perruleta 4.0</h2><p id="status" role="status">Cargando…</p>
+  <section><h3>Sorteo o ronda</h3><p id="roundInfo"></p><label>Premios de este sorteo<textarea id="prize" rows="3" maxlength="1000"></textarea></label><button id="savePrize">Guardar premios</button></section>
+  <section><h3>Usuario</h3><label>Cuenta registrada<select id="user"><option value="">Selecciona usuario</option></select></label><div id="progress"></div></section>
+  <section><h3>Corregir registro</h3><label>Dato<select id="field"></select></label><label>Cantidad<input id="value" type="number" min="0" step="1"></label><button id="correct">Guardar corrección</button><p class="hint">Los cambios quedan anotados en el historial del sorteo.</p></section>
+  <section id="v4Actions"><h3>Perriboletos</h3><button id="redeem">Unir 3 fragmentos en 1 Perriboleto</button><p class="hint">Los 3 boletos comprados con PC y el de fragmentos participan junto a los 3 de la ruleta.</p><button id="drawWinner">Sortear ganador entre todos los boletos</button></section>
+  <section class="danger"><h3>Renovar</h3><p id="renewText">Archiva el sorteo actual y reinicia ambos boletos y los fragmentos. Classic no cambia.</p><button id="renew">Iniciar nuevo sorteo</button></section>
+  <section><h3>Copia de registros</h3><button id="export">Descargar datos del estado actual</button></section>
+</aside></main><script type="module" src="admin.js"></script></body></html>

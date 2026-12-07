@@ -1,4 +1,5 @@
 export const publicPattern=/^\/(?:index\.html|privacidad\.html|src\/(?:main|global-scale|routes|game-bridge|game-window|game-presentation|casillas-host)\.js|src\/services\/(?:api-client|live-ui|help-content|notifications|admin-ui|cache-policy|startup|perrilogo|perrilogo-catalog)\.js|src\/(?:admin|styles|fixed-layout|global-scale|desktop-layout-fix|preview-pages|game-window|game-presentation|perrilogo)\.css|public\/assets\/perrilogos\/(?:fondo-logo|logo|marco-basico)\/[\w-]+\.png|public\/assets\/[\w-]+\.(?:webp|mp3|png))$/;
+export const wheelPattern=/^\/games\/perruletas\/(?:index\.html|admin\.(?:css|js)|web-game\.js|(?:v4|classic)\/(?:index\.html|obs\.html|core\.js|styles\.css|assets\/[\w-]+\.(?:png|webp)))$/;
 export function gamePath(path){
  if(path==='/privacidad'||path==='/privacidad/')return '/privacidad.html';
  if(path==='/musica-web.mp3')return '/public/assets/musica-web.mp3';
@@ -8,7 +9,7 @@ export function gamePath(path){
  return path;
 }
 export function gameHtml(html,casillas){
- if(html.includes('data-perriland'))return html;
+ if(html.includes('data-perriland')||html.includes('data-perruleta'))return html;
  html=html.replace(/<script src="\.\/ui-layout-editor\.js[^\"]*"><\/script>/g,'');
  if(!html.includes('data-pw2-game'))html=html.replace(/<html\b/i,'<html data-pw2-game');
  if(!html.includes('src="/src/game-bridge.js"'))html=html.replace('</head>','<script src="/src/game-bridge.js"></script></head>');

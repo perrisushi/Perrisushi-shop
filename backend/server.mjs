@@ -1,5 +1,6 @@
 import {assertPerrilandConfiguration} from './perriland/configuration.mjs';
 import {createPerriland} from './perriland/index.mjs';
+import {createPerruletas} from './perruletas.mjs';
 import {installedCosmetics} from './cosmetics.mjs';
 import {gameScopeFromPath} from './service-scopes.mjs';
 import {createCommunity} from './community.mjs';
@@ -33,7 +34,9 @@ if(process.env.DATABASE_URL){gamePool=new pg.Pool(databasePoolOptions(process.en
 const schemaInstalled=await installedAdminSchema(gamePool);
 const extended=process.env.PW2_ADMIN_EXTENDED_ENABLED==='true'||schemaInstalled;
 if(extended&&!schemaInstalled)throw Error('Revisar y aplicar manualmente 004-administracion-ampliada.sql antes de activar la ampliación');
-economy=createEconomy({url:process.env.SUPABASE_URL,key:process.env.SUPABASE_SERVICE_ROLE_KEY,enabled:process.env.PW2_ECONOMY_ENABLED==='true',rafflePrice:Number(process.env.PW2_RAFFLE_PRICE),raffleMax:extended?Math.min(4,Number(process.env.PW2_RAFFLE_MAX)):Number(process.env.PW2_RAFFLE_MAX)});
+let wheelSchemaReady=false;
+try{wheelSchemaReady=Boolean(gamePool&&(await gamePool.query("SELECT to_regclass('public.pw2_perruleta_rounds') IS NOT NULL AS ready")).rows[0]?.ready)}catch{}
+economy=createEconomy({url:process.env.SUPABASE_URL,key:process.env.SUPABASE_SERVICE_ROLE_KEY,enabled:process.env.PW2_ECONOMY_ENABLED==='true'&&wheelSchemaReady,rafflePrice:Number(process.env.PW2_RAFFLE_PRICE),raffleMax:4,displayMax:3});
 if(extended&&(sources.projectMatch==='different'||sources.keyProjectMatch==='different'))throw Error('Administración ampliada requiere conexiones del mismo proyecto');
 const cosmeticsEnabled=await installedCosmetics(gamePool);
 if(process.env.PW2_COSMETICS_ENABLED==='true'&&!cosmeticsEnabled)throw Error('Aplicar manualmente 005-perrilogos-capas.sql antes de activar Perrilogos');
@@ -54,10 +57,11 @@ const administration=createAdministration({pool:gamePool,moderation,cosmeticsEna
 const community=createCommunity({pool:gamePool,moderation,cosmeticsEnabled,resources:EDITABLE_RESOURCES});
 assertPerrilandConfiguration({enabled:process.env.PW2_PERRILAND_ENABLED==='true',projectMatch:sources.projectMatch,keyProjectMatch:sources.keyProjectMatch,databaseUrl:process.env.DATABASE_URL,sessionStore:process.env.SESSION_STORE,allowSessionWrites});
 const perriland=createPerriland({pool:gamePool,moderation,obsKey:process.env.PW2_PERRILAND_OBS_KEY,enabled:process.env.PW2_PERRILAND_ENABLED==='true'&&sources.projectMatch!=='different'&&sources.keyProjectMatch!=='different'});
-const handler=createBackend({repository,economy,games,perriland,google,administration,moderation,community,legalPublished:legal.enabled,publicOrigin:configuredOrigin,sessionStore:process.env.SESSION_STORE??'memory',production,allowSessionWrites,proxySecret:process.env.PERRIWEB_PROXY_SECRET, ...(production?{csrfSecret:process.env.CSRF_SECRET}:{csrfSecret:authSecret}),onAuthDiagnostic:event=>console.log(JSON.stringify(event)),onMetric:metric=>{if(process.env.BACKEND_METRICS==='true')console.log(JSON.stringify(metric))}});
+const perruletas=createPerruletas({pool:gamePool,moderation,schemaReady:wheelSchemaReady,obsKeys:{v4:process.env.PW2_PERRULETA_V4_OBS_KEY,classic:process.env.PW2_PERRULETA_CLASSIC_OBS_KEY}});
+const handler=createBackend({repository,economy,games,perriland,perruletas,google,administration,moderation,community,legalPublished:legal.enabled,publicOrigin:configuredOrigin,sessionStore:process.env.SESSION_STORE??'memory',production,allowSessionWrites,proxySecret:process.env.PERRIWEB_PROXY_SECRET, ...(production?{csrfSecret:process.env.CSRF_SECRET}:{csrfSecret:authSecret}),onAuthDiagnostic:event=>console.log(JSON.stringify(event)),onMetric:metric=>{if(process.env.BACKEND_METRICS==='true')console.log(JSON.stringify(metric))}});
 const site=serveSite({authenticate:async req=>{
  const user=await handler.authenticate(req);if(user&&moderation.enabled){const path=new URL(req.url,'http://local').pathname;const scope=gameScopeFromPath(path);if(scope){const role=scope==='PerriLand'&&user.nick==='Perrisushi'?await repository.adminAccess(user.nick):null;if(role?.is_admin!==true)await moderation.service(scope)}}return user;
-}});
+},authorizeAdmin:async req=>{const user=await handler.authenticate(req);if(!user)return false;const role=await repository.adminAccess(user.nick);return role?.is_admin===true&&role.active!==false;}});
 const server=http.createServer((req,res)=>{
  if(req.url==='/healthz'){res.writeHead(repository.configured?200:503,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify({ready:repository.configured}));return}
  if(legal.matches(req.url))return legal.handle(req,res);

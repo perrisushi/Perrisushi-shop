@@ -258,6 +258,44 @@ test('cofres y bolsas originales: consumo, premios persistidos, recibo idempoten
  }finally{await f.db.close()}
 });
 
+test('ambos Perricofres entregan fragmentos solo hasta tres por sorteo',async()=>{
+ const f=await fixture();const random=Math.random;
+ try{
+  await f.db.exec('ALTER TABLE shop_inventories ADD COLUMN boleto_sorteo1 integer NOT NULL DEFAULT 0');
+  await f.db.exec(await readFile('sql/007-perruletas.sql','utf8'));
+  await f.db.exec("UPDATE shop_inventories SET perri_cofres=4,perri_cofres_minijuego=2 WHERE nick='LocalA'");
+  Math.random=()=>0;
+  for(let i=0;i<3;i++){
+   const result=await f.games.execute(f.user,{action:'publicShopOpenInventoryChest',chestType:i===0?'perriCofresMinijuego':'perriCofres',chestOpenId:'server',idempotencyKey:randomUUID()});
+   assert.ok(result.rewardBundle.rewards.some(reward=>reward.kind==='miniSorteo'));
+  }
+  assert.equal((await f.db.query("SELECT mini_sorteo FROM shop_inventories WHERE nick='LocalA'")).rows[0].mini_sorteo,3);
+  await f.db.exec("UPDATE shop_inventories SET mini_sorteo=0 WHERE nick='LocalA'");
+  for(const chestType of ['perriCofres','perriCofresMinijuego']){
+   const result=await f.games.execute(f.user,{action:'publicShopOpenInventoryChest',chestType,chestOpenId:'server',idempotencyKey:randomUUID()});
+   assert.ok(!result.rewardBundle.rewards.some(reward=>reward.kind==='miniSorteo'));
+  }
+  assert.equal((await f.db.query("SELECT mini_sorteo FROM shop_inventories WHERE nick='LocalA'")).rows[0].mini_sorteo,0);
+  assert.equal((await f.db.query("SELECT fragments_obtained FROM pw2_perruleta_progress WHERE user_id=(SELECT id FROM pw2_perruleta_users WHERE nick='LocalA')")).rows[0].fragments_obtained,3);
+ }finally{Math.random=random;await f.db.close()}
+});
+
+test('el Perricofre normal tiene el doble de probabilidad de fragmento',async()=>{
+ const f=await fixture();const random=Math.random;
+ try{
+  await f.db.exec('ALTER TABLE shop_inventories ADD COLUMN boleto_sorteo1 integer NOT NULL DEFAULT 0');
+  await f.db.exec(await readFile('sql/007-perruletas.sql','utf8'));
+  await f.db.exec("UPDATE shop_inventories SET perri_cofres=1,perri_cofres_minijuego=1 WHERE nick='LocalA'");
+  Math.random=()=>0.03;
+  const open=chestType=>f.games.execute(f.user,{action:'publicShopOpenInventoryChest',chestType,chestOpenId:'server',idempotencyKey:randomUUID()});
+  const minigame=await open('perriCofresMinijuego');
+  const normal=await open('perriCofres');
+  assert.ok(!minigame.rewardBundle.rewards.some(reward=>reward.kind==='miniSorteo'));
+  assert.ok(normal.rewardBundle.rewards.some(reward=>reward.kind==='miniSorteo'));
+  assert.equal((await f.db.query("SELECT mini_sorteo FROM shop_inventories WHERE nick='LocalA'")).rows[0].mini_sorteo,1);
+ }finally{Math.random=random;await f.db.close()}
+});
+
 test('apertura: sin propiedad, caducado, identidad ajena, manipulación y fallo de registro no conceden premios',async()=>{
  const f=await fixture();try{
   await f.db.exec("update shop_inventories set bolsa_gemas=1 where nick='LocalA';");

@@ -27,6 +27,7 @@ export function createCommunity({pool,moderation,resources=[],cosmeticsEnabled=f
   if(kind==='store-buy'&&(!Number.isInteger(body.expectedVersion)||body.expectedVersion<1||body.expectedVersion>2147483647)||kind==='raffle-register'&&(!Number.isInteger(body.quantity)||body.quantity<1||body.quantity>4))fail(400,'invalid_request');
   const fingerprint=createHash('sha256').update(JSON.stringify(Object.fromEntries(keys.map(k=>[k,body[k]])))).digest('hex'),operation='pw2:'+kind+':'+body.idempotencyKey.toLowerCase();
   return tx(user,true,kind==='store-buy'?'shop':'raffles',async c=>{
+   if(kind==='raffle-register'&&(await c.query("SELECT to_regclass('public.pw2_perruleta_rounds') IS NOT NULL AS installed")).rows[0]?.installed)fail(409,'raffle_state');
    const existing=(await c.query('SELECT nick,action,response FROM public.shop_operations WHERE operation_id=$1',[operation])).rows[0];if(existing){if(existing.nick!==user.nick||existing.action!==kind||existing.response.fingerprint!==fingerprint)fail(409,'operation_conflict');return existing.response.result}
    const inv=(await c.query('SELECT * FROM public.shop_inventories WHERE nick=$1 FOR UPDATE',[user.nick])).rows[0];if(!inv)fail(409,'inventory_missing');let result,reservation=null;
    if(kind==='store-buy'){

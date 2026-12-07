@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="es" data-perruleta><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Perruleta Classic · PerriWeb</title><link rel="stylesheet" href="styles.css"></head>
+<body data-view="editor" data-game="classic"><main class="app">
+  <section class="stage" aria-label="Ruleta"><div class="wheel-shell"><canvas id="wheelCanvas" class="wheel-canvas" width="1200" height="1200"></canvas><img class="frame-image" src="assets/marco-ruleta-classic-v2.png" alt=""></div></section>
+  <div class="right-column">
+  <div id="spinReveal" class="spin-reveal" aria-live="polite" aria-hidden="true"><strong id="revealUser"></strong><div id="revealPrizes" class="reveal-prizes"></div></div>
+  <aside class="panel simple-panel">
+    <select id="userSelect" aria-label="Usuarios"><option value="">Selecciona usuario</option></select>
+    <div class="new-row"><input id="newUser" maxlength="60" placeholder="Nombre de usuario" aria-label="Nombre de usuario"><button id="addUser" class="small-button" type="button">Añadir usuario</button></div>
+    <div class="collection-card"><div id="collection" class="gem-collection"></div><strong id="collectionCount">0 / 5 gemas distintas</strong></div>
+    <button id="spinButton" class="spin-button" type="button">Girar</button>
+    <div class="history-card"><h2>Premios de este sorteo</h2><p id="roundPrize" class="monthly-prize">—</p></div>
+    <p id="statusText" class="sr-only" role="status"></p>
+  </aside>
+  </div>
+</main><script src="core.js"></script><script type="module" src="../web-game.js"></script></body></html>

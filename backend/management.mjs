@@ -46,6 +46,7 @@ export async function managementOperation(c,actor,op,{enabled,resources,cosmetic
   return {result:{product:row},audit:{productId:op.id,before:prior??null,after:row}};
  }
  const prior=(await c.query('SELECT * FROM public.pw2_raffles WHERE id=$1 FOR UPDATE',[op.id])).rows[0];if((prior?.version??null)!==op.expectedVersion)fail(409,'admin_stale');
+ if((await c.query("SELECT to_regclass('public.pw2_perruleta_rounds') IS NOT NULL AS installed")).rows[0]?.installed)fail(409,'raffle_state');
  let row;
  if(op.mode==='save'){
   if(prior&&prior.state!=='draft')fail(409,'raffle_state');
