@@ -79,24 +79,48 @@ CREATE UNIQUE INDEX IF NOT EXISTS pw2_perruleta_one_pending_spin
 CREATE INDEX IF NOT EXISTS pw2_perruleta_spins_round_user
   ON public.pw2_perruleta_spins(round_id, user_id, started_at);
 
--- Respeta los saldos existentes; únicamente importa sus contadores de origen.
--- Los saldos históricos superiores a los límites nuevos quedan conservados,
--- pero no permiten nuevas entregas hasta la siguiente renovación manual.
+-- Una importación que recorte saldos dejaría el inventario y los contadores
+-- distintos. Cuatro boletos antiguos tampoco acreditan por sí solos un canje:
+-- podrían ser cuatro compras por PC. Abortar sin tocar esos saldos.
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM public.shop_inventories i
+    WHERE i.boleto_sorteo1 NOT BETWEEN 0 AND 3
+       OR i.boleto_sorteo2 NOT BETWEEN 0 AND 4
+       OR i.mini_sorteo NOT BETWEEN 0 AND 3
+       OR i.boleto_sorteo1 + i.boleto_sorteo2 > 7
+       OR (i.boleto_sorteo2=4 AND NOT EXISTS (
+         SELECT 1 FROM public.pw2_perruleta_users u
+         JOIN public.pw2_perruleta_rounds r ON r.game='v4' AND r.status='active'
+         JOIN public.pw2_perruleta_progress p ON p.round_id=r.id AND p.user_id=u.id
+         WHERE u.nick=i.nick AND p.pc_tickets=3 AND p.fragment_ticket=true
+           AND p.fragments_obtained=3 AND i.mini_sorteo=0)))
+  THEN RAISE EXCEPTION 'perruleta_legacy_balance_review'; END IF;
+END $$;
 INSERT INTO public.pw2_perruleta_progress(round_id,user_id,direct_tickets,pc_tickets,fragments_obtained)
-SELECT r.id,u.id,LEAST(3,GREATEST(0,i.boleto_sorteo1)),
-       LEAST(3,GREATEST(0,i.boleto_sorteo2)),
-       LEAST(3,GREATEST(0,i.mini_sorteo))
+SELECT r.id,u.id,i.boleto_sorteo1,
+       LEAST(i.boleto_sorteo2,3),i.mini_sorteo
 FROM public.pw2_perruleta_rounds r
 CROSS JOIN public.pw2_perruleta_users u
 JOIN public.shop_inventories i ON i.nick=u.nick
 WHERE r.game='v4' AND r.status='active'
 ON CONFLICT(round_id,user_id) DO NOTHING;
 UPDATE public.pw2_perruleta_progress p
-SET fragments_obtained=LEAST(3,GREATEST(0,i.mini_sorteo)),updated_at=now()
+SET fragments_obtained=i.mini_sorteo,updated_at=now()
 FROM public.pw2_perruleta_rounds r,public.pw2_perruleta_users u,public.shop_inventories i
 WHERE p.round_id=r.id AND p.user_id=u.id AND i.nick=u.nick
   AND r.game='v4' AND r.status='active' AND p.fragments_obtained=0
   AND p.fragment_ticket=false AND i.mini_sorteo>0;
+DO $$ BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.shop_inventories i
+    JOIN public.pw2_perruleta_users u ON u.nick=i.nick
+    JOIN public.pw2_perruleta_rounds r ON r.game='v4' AND r.status='active'
+    LEFT JOIN public.pw2_perruleta_progress p ON p.round_id=r.id AND p.user_id=u.id
+    WHERE i.boleto_sorteo1 <> COALESCE(p.direct_tickets,0)
+       OR i.boleto_sorteo2 <> COALESCE(p.pc_tickets,0)+COALESCE(p.fragment_ticket,false)::int
+       OR i.mini_sorteo <> COALESCE(p.fragments_obtained,0)-3*COALESCE(p.fragment_ticket,false)::int
+  ) THEN RAISE EXCEPTION 'perruleta_balance_mismatch'; END IF;
+END $$;
 
 CREATE TABLE IF NOT EXISTS public.pw2_perruleta_audit (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -141,6 +165,44 @@ CREATE TRIGGER trg_pw2_perruleta_pc_ticket
   EXECUTE FUNCTION public.pw2_perruleta_count_pc_ticket();
 REVOKE ALL ON FUNCTION public.pw2_perruleta_count_pc_ticket() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.pw2_perruleta_register_user() FROM PUBLIC, anon, authenticated;
+
+-- Verificar al final de cada transacción, después de que backend/RPC hayan
+-- actualizado los dos registros. También protege vías antiguas de premios.
+CREATE OR REPLACE FUNCTION public.pw2_perruleta_assert_balance()
+RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $$
+DECLARE player_nick text; active_round uuid; inv record; counters record;
+BEGIN
+  IF TG_TABLE_NAME = 'shop_inventories' THEN
+    player_nick := NEW.nick;
+  ELSE
+    SELECT nick INTO player_nick FROM public.pw2_perruleta_users
+      WHERE id=COALESCE(NEW.user_id,OLD.user_id);
+  END IF;
+  SELECT id INTO active_round FROM public.pw2_perruleta_rounds
+    WHERE game='v4' AND status='active';
+  IF active_round IS NULL THEN RETURN NULL; END IF;
+  SELECT boleto_sorteo1,boleto_sorteo2,mini_sorteo INTO inv
+    FROM public.shop_inventories WHERE nick=player_nick;
+  IF NOT FOUND THEN RETURN NULL; END IF;
+  SELECT direct_tickets,pc_tickets,fragment_ticket,fragments_obtained INTO counters
+    FROM public.pw2_perruleta_progress p
+    JOIN public.pw2_perruleta_users u ON u.id=p.user_id
+    WHERE p.round_id=active_round AND u.nick=player_nick;
+  IF inv.boleto_sorteo1 <> COALESCE(counters.direct_tickets,0)
+    OR inv.boleto_sorteo2 <> COALESCE(counters.pc_tickets,0) + COALESCE(counters.fragment_ticket,false)::int
+    OR inv.mini_sorteo <> COALESCE(counters.fragments_obtained,0) - 3*COALESCE(counters.fragment_ticket,false)::int
+  THEN RAISE EXCEPTION 'perruleta_balance_mismatch'; END IF;
+  RETURN NULL;
+END $$;
+DROP TRIGGER IF EXISTS trg_pw2_perruleta_inventory_balance ON public.shop_inventories;
+CREATE CONSTRAINT TRIGGER trg_pw2_perruleta_inventory_balance
+  AFTER INSERT OR UPDATE ON public.shop_inventories DEFERRABLE INITIALLY DEFERRED
+  FOR EACH ROW EXECUTE FUNCTION public.pw2_perruleta_assert_balance();
+DROP TRIGGER IF EXISTS trg_pw2_perruleta_progress_balance ON public.pw2_perruleta_progress;
+CREATE CONSTRAINT TRIGGER trg_pw2_perruleta_progress_balance
+  AFTER INSERT OR UPDATE ON public.pw2_perruleta_progress DEFERRABLE INITIALLY DEFERRED
+  FOR EACH ROW EXECUTE FUNCTION public.pw2_perruleta_assert_balance();
+REVOKE ALL ON FUNCTION public.pw2_perruleta_assert_balance() FROM PUBLIC, anon, authenticated;
 
 -- El backend accede a estas tablas con su conexión de servidor. Ningún cliente
 -- de Supabase puede leer ni modificar los registros directamente.

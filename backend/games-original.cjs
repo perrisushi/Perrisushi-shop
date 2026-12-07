@@ -299,7 +299,7 @@ const PERRIPET_ITEM_IDS = [
   "loot-gold-chest"
 ];
 const PERRI_CASILLAS_REWARDS = [
-  { count: 1, label: "Boleto de sorteo", kind: "boletoSorteo2", amount: 1, image: "./assets/icono-boleto.png", inventoryDelta: { boletoSorteo2: 1 } },
+  { count: 1, label: "1 Perricofre de minijuego", kind: "perriCofresMinijuego", amount: 1, image: "./assets/perricofres-minijuego-cerrado.png", inventoryDelta: { perriCofresMinijuego: 1 } },
   { count: 6, label: "1 Perricofre de minijuego", kind: "perriCofresMinijuego", amount: 1, image: "./assets/perricofres-minijuego-cerrado.png", inventoryDelta: { perriCofresMinijuego: 1 } },
   { count: 3, label: "1 Bolsa de Gemas", kind: "bolsaGemas", amount: 1, image: "./assets/objetos-especiales/bolsa-gemas.png", inventoryDelta: { bolsaGemas: 1 } },
   { count: 5, label: "1 Bolsa de Chatarra", kind: "bolsaChatarra", amount: 1, image: "./assets/objetos-especiales/saco-chatarra.png", inventoryDelta: { bolsaChatarra: 1 } },
@@ -5176,7 +5176,11 @@ async function publicShopOpenPerriCasilla(sessionToken, openId, cellIndex) {
         };
       }
 
-      const reward = { ...cell.reward };
+      // Tableros guardados antes del cambio pueden conservar el boleto antiguo.
+      // El boleto_sorteo2 solo se obtiene con PC o canjeando fragmentos.
+      const reward = cell.reward.kind === "boletoSorteo2"
+        ? { label: "1 Perricofre de minijuego", kind: "perriCofresMinijuego", amount: 1, image: "./assets/perricofres-minijuego-cerrado.png", inventoryDelta: { perriCofresMinijuego: 1 } }
+        : { ...cell.reward };
       let profile = await getProfile(sessionResult.nick);
       if (reward.kind === "logoRandom") {
         const logoCatalog = await listLogoCatalog();

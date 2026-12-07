@@ -22,10 +22,42 @@ test('la compra con PC se limita a tres por usuario y sorteo', async () => {
       INSERT INTO public.shop_inventories(nick) VALUES ('pepe');
     `);
     await db.exec(await readFile(new URL('../sql/007-perruletas.sql', import.meta.url), 'utf8'));
-    for (let i = 0; i < 3; i++) await db.exec("INSERT INTO public.shop_operations VALUES ('pepe','raffle-buy')");
-    await assert.rejects(db.exec("INSERT INTO public.shop_operations VALUES ('pepe','raffle-buy')"), /ticket_limit/);
+    for (let i = 0; i < 3; i++) await db.exec("BEGIN; UPDATE public.shop_inventories SET boleto_sorteo2=boleto_sorteo2+1 WHERE nick='pepe'; INSERT INTO public.shop_operations VALUES ('pepe','raffle-buy'); COMMIT;");
+    await assert.rejects(db.exec("BEGIN; UPDATE public.shop_inventories SET boleto_sorteo2=boleto_sorteo2+1 WHERE nick='pepe'; INSERT INTO public.shop_operations VALUES ('pepe','raffle-buy'); COMMIT;"), /ticket_limit/);
+    await db.exec('ROLLBACK');
     const row = (await db.query('SELECT pc_tickets FROM public.pw2_perruleta_progress')).rows[0];
     assert.equal(row.pc_tickets, 3);
+    assert.equal((await db.query("SELECT boleto_sorteo2 FROM public.shop_inventories WHERE nick='pepe'")).rows[0].boleto_sorteo2,3);
+  } finally { await db.close(); }
+});
+
+test('la migración rechaza saldos que no puede representar sin alterarlos', async () => {
+  const db=new PGlite();
+  try {
+    await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated;
+      CREATE TABLE public.shop_players(nick text PRIMARY KEY);
+      CREATE TABLE public.shop_inventories(nick text PRIMARY KEY,boleto_sorteo1 integer NOT NULL DEFAULT 0,boleto_sorteo2 integer NOT NULL DEFAULT 0,mini_sorteo integer NOT NULL DEFAULT 0,updated_at timestamptz NOT NULL DEFAULT now());
+      CREATE TABLE public.shop_operations(nick text,action text);
+      INSERT INTO public.shop_players VALUES ('pepe');
+      INSERT INTO public.shop_inventories(nick,boleto_sorteo2) VALUES ('pepe',4);`);
+    await assert.rejects(db.exec(await readFile(new URL('../sql/007-perruletas.sql',import.meta.url),'utf8')),/perruleta_legacy_balance_review/);
+    await db.exec('ROLLBACK');
+    assert.equal((await db.query("SELECT boleto_sorteo2 FROM public.shop_inventories WHERE nick='pepe'")).rows[0].boleto_sorteo2,4);
+  } finally { await db.close(); }
+});
+
+test('ninguna actualización aislada puede separar inventario y progreso', async () => {
+  const db=new PGlite();
+  try {
+    await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated;
+      CREATE TABLE public.shop_players(nick text PRIMARY KEY);
+      CREATE TABLE public.shop_inventories(nick text PRIMARY KEY,boleto_sorteo1 integer NOT NULL DEFAULT 0,boleto_sorteo2 integer NOT NULL DEFAULT 0,mini_sorteo integer NOT NULL DEFAULT 0,updated_at timestamptz NOT NULL DEFAULT now());
+      CREATE TABLE public.shop_operations(nick text,action text);
+      INSERT INTO public.shop_players VALUES ('pepe'); INSERT INTO public.shop_inventories(nick) VALUES ('pepe');`);
+    await db.exec(await readFile(new URL('../sql/007-perruletas.sql',import.meta.url),'utf8'));
+    await assert.rejects(db.exec("UPDATE public.shop_inventories SET mini_sorteo=1 WHERE nick='pepe'"),/perruleta_balance_mismatch/);
+    await assert.rejects(db.exec("UPDATE public.pw2_perruleta_progress SET pc_tickets=1"),/perruleta_balance_mismatch/);
+    assert.equal((await db.query("SELECT mini_sorteo,boleto_sorteo2 FROM public.shop_inventories WHERE nick='pepe'")).rows[0].mini_sorteo,0);
   } finally { await db.close(); }
 });
 

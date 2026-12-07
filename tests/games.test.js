@@ -125,7 +125,7 @@ test('los recursos originales de los minijuegos conservan sus bytes y mecánicas
  const manifest=JSON.parse(await readFile('games/manifest.json','utf8'));assert.ok(manifest.files.length>300);
  for(const f of manifest.files)assert.equal(createHash('sha256').update(await readFile(f.path)).digest('hex'),f.sha256,f.path);
 });
-test('backend original conserva sus reglas: solo transporte, validador y contexto de avisos sin cambiar recompensas',async()=>{
+test('backend conserva sus reglas salvo el boleto antiguo de Casillas, sustituido por cofre',async()=>{
  const original=(await readFile('backend/games-original.cjs','utf8')).replace(" && !['logo-perriweb1','logo-perrisushi-adm'].includes(logo.id)",'').replace(/\r/g,'').replace("require('./game-transport.cjs').fetch(`${SUPABASE_URL}/rest/v1/${pathname}`","fetch(`${SUPABASE_URL}/rest/v1/${pathname}`").replace('  validateDuelTarget: readDuelTargetTokenPayload,\n','')
  .replaceAll(', notificationRewards = null)',')')
  .replaceAll('persistInventoryRow(normalizedNick, finalSync.inventory, notificationRewards)','persistInventoryRow(normalizedNick, finalSync.inventory)')
@@ -136,7 +136,7 @@ test('backend original conserva sus reglas: solo transporte, validador y context
  .replace(`  const persist = () => upsertRow("shop_inventories", inventoryToRow(normalizedNick, inventory), "nick", { returning: "minimal" });
   if (notificationRewards) await require('./game-transport.cjs').withNotificationRewards(normalizedNick, notificationRewards, persist);
   else await persist();`,`  await upsertRow("shop_inventories", inventoryToRow(normalizedNick, inventory), "nick", { returning: "minimal" });`).trimEnd();
- assert.equal(createHash('sha256').update(original).digest('hex'),'637ad7a7754b70a0995c93c35dcb957ad103626daedb648777782d1c797374fe');
+ assert.equal(createHash('sha256').update(original).digest('hex'),'fb7286891256a57c037ee03a90f9da898a8c53bfe04255206ec9848932c08227');
 });
 test('gateway de juegos bloquea admin, identidad inyectada y falta de configuración',async()=>{
  const disabled=createGames();await assert.rejects(disabled.execute({},{action:'adminSetInventory'}),e=>e.status===403);
@@ -270,12 +270,11 @@ test('ambos Perricofres entregan fragmentos solo hasta tres por sorteo',async()=
    assert.ok(result.rewardBundle.rewards.some(reward=>reward.kind==='miniSorteo'));
   }
   assert.equal((await f.db.query("SELECT mini_sorteo FROM shop_inventories WHERE nick='LocalA'")).rows[0].mini_sorteo,3);
-  await f.db.exec("UPDATE shop_inventories SET mini_sorteo=0 WHERE nick='LocalA'");
   for(const chestType of ['perriCofres','perriCofresMinijuego']){
    const result=await f.games.execute(f.user,{action:'publicShopOpenInventoryChest',chestType,chestOpenId:'server',idempotencyKey:randomUUID()});
    assert.ok(!result.rewardBundle.rewards.some(reward=>reward.kind==='miniSorteo'));
   }
-  assert.equal((await f.db.query("SELECT mini_sorteo FROM shop_inventories WHERE nick='LocalA'")).rows[0].mini_sorteo,0);
+  assert.equal((await f.db.query("SELECT mini_sorteo FROM shop_inventories WHERE nick='LocalA'")).rows[0].mini_sorteo,3);
   assert.equal((await f.db.query("SELECT fragments_obtained FROM pw2_perruleta_progress WHERE user_id=(SELECT id FROM pw2_perruleta_users WHERE nick='LocalA')")).rows[0].fragments_obtained,3);
  }finally{Math.random=random;await f.db.close()}
 });
