@@ -160,6 +160,7 @@ export function createApiClient({fetchImpl = globalThis.fetch, base = '/api', no
     getContainerOpening: (itemId,id)=>request('/inventory/open/status',{params:{itemId,id}}),
     openContainer: (itemId,idempotencyKey)=>request('/inventory/open',{method:'POST',body:{itemId,idempotencyKey}}),
     getInventory: ()=>request(ENDPOINTS.inventory,{params:{deferReadiness:1},cacheMs:20_000}),
+    getInventoryChests:()=>request('/inventory/chests',{cacheMs:0}),
     getInventoryReadiness:()=>request('/inventory/readiness',{cacheMs:20_000}),
     getReceipt: id=>request('/shop/receipt',{params:{id}}),
     getGameContext: ()=>request('/games/context'),

@@ -308,6 +308,10 @@ export function createBackend({repository,economy,games,perriland,perruletas,goo
     const state=await games?.containerState?.(user,{counts:false})??{available:false,reason:'games_disabled'};
     send(200,{canOpenContainers:state.available===true,containerOpeningReason:state.reason??'unavailable'});return;
    }
+   if(route==='/api/inventory/chests'){
+    if(url.searchParams.size)fail(400,'invalid_request');
+    send(200,await games.inventoryChests(user));return;
+   }
    if(route==='/api/inventory'){
     if(url.searchParams.has('deferReadiness')&&url.searchParams.get('deferReadiness')!=='1')fail(400,'invalid_request');
     const [row,state]=await Promise.all([repository.inventory(user.nick),url.searchParams.has('deferReadiness')?Promise.resolve({available:false,reason:'checking'}):games?.containerState?.(user,{counts:false})??Promise.resolve({available:false})]);

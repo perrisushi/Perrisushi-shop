@@ -28,7 +28,25 @@ export function createGames({pool,legacy,enabled=false,sourceCompatible=true,mod
   const counts=Object.fromEntries(rows.filter(r=>r.quantity>0).map(r=>[r.chest_type,r.quantity]));
   return {counts,unavailable:Object.fromEntries(rows.map(r=>[r.chest_type,r.unavailable]))};
  };
- const runtime={configured:Boolean(enabled&&pool&&legacy&&sourceCompatible),async containerState(user,{counts=true}={}){
+ const runtime={configured:Boolean(enabled&&pool&&legacy&&sourceCompatible),async inventoryChests(user){
+  if(!runtime.configured)throw new BackendError(503,'games_not_configured');
+  let client;
+  try{
+   client=measuredClient(await timed('poolMs',()=>pool.connect()));
+   await client.query('BEGIN');
+   if(!await sharedSession(client,user))throw new BackendError(401,'session_expired');
+   const inventory=(await client.query('SELECT perri_cofres,perri_cofres_minijuego FROM public.shop_inventories WHERE nick=$1 FOR UPDATE',[user.nick])).rows[0];
+   if(!inventory)throw new BackendError(409,'inventory_missing');
+   if((await client.query("SELECT row_security_active('public.shop_inventory_chests'::regclass) AS filtered")).rows[0]?.filtered)throw new BackendError(503,'operation_disabled');
+   const expired=(await client.query("UPDATE public.shop_inventory_chests SET status='expired',updated_at=now() WHERE nick=$1 AND status='available' AND expires_at<=now() RETURNING chest_type",[user.nick])).rows;
+   const expiredCounts=Object.create(null);for(const row of expired)expiredCounts[row.chest_type]=(expiredCounts[row.chest_type]??0)+1;
+   if(expired.length)await client.query('UPDATE public.shop_inventories SET perri_cofres=greatest(0,perri_cofres-$2),perri_cofres_minijuego=greatest(0,perri_cofres_minijuego-$3),updated_at=now() WHERE nick=$1',[user.nick,expiredCounts.perriCofres??0,expiredCounts.perriCofresMinijuego??0]);
+   const rows=(await client.query("SELECT chest_type,count(*)::int quantity,min(expires_at) AS next_expiry FROM public.shop_inventory_chests WHERE nick=$1 AND status='available' AND expires_at>now() GROUP BY chest_type",[user.nick])).rows;
+   const current={perriCofres:Math.max(0,Number(inventory.perri_cofres)-(expiredCounts.perriCofres??0)),perriCofresMinijuego:Math.max(0,Number(inventory.perri_cofres_minijuego)-(expiredCounts.perriCofresMinijuego??0))};
+   const nextExpiry={};for(const row of rows){if(row.next_expiry)nextExpiry[row.chest_type]=row.next_expiry}
+   await client.query('COMMIT');return {counts:current,nextExpiry};
+  }catch(error){try{await client?.query('ROLLBACK')}catch{}if(error instanceof BackendError)throw error;emit('inventory_chests_failed',{failure:gameFailure(error)});throw new BackendError(503,'games_unavailable')}finally{client?.release()}
+ },async containerState(user,{counts=true}={}){
   if(!runtime.configured||typeof legacy?.handleShopAction!=='function'){const reason=!enabled?'games_disabled':!pool?'database_not_configured':!sourceCompatible?'database_project_mismatch':'original_backend_missing';emit('container_unavailable',{reason});return {available:false,reason}}let client;
   try{
    client=measuredClient(await timed('poolMs',()=>pool.connect()));if(!await sharedSession(client,user)){emit('container_unavailable',{reason:'session_not_shared'});return {available:false,reason:'session_not_shared'}}

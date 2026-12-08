@@ -345,6 +345,55 @@ test('disponibilidad de cofres lee propiedad y caducidad sin modificar registros
   assert.equal((await f.db.query('select count(*)::int n from shop_operations')).rows[0].n,0);
  }finally{await f.db.close()}
 });
+test('inventario retira cofres vencidos y devuelve la fecha del siguiente cofre vigente',async()=>{
+ const f=await fixture();try{
+  await f.db.exec("update shop_inventories set perri_cofres=2,perri_cofres_minijuego=1 where nick='LocalA'");
+  await f.db.query("insert into shop_inventory_chests(chest_id,nick,chest_type,expires_at) values($1,'LocalA','perriCofres',now()-interval '1 day'),($2,'LocalA','perriCofres',now()+interval '1 day'),($3,'LocalA','perriCofresMinijuego',now()-interval '1 day')",[randomUUID(),randomUUID(),randomUUID()]);
+  const state=await f.games.inventoryChests(f.user);
+  assert.deepEqual(state.counts,{perriCofres:1,perriCofresMinijuego:0});
+  assert.ok(Number.isFinite(Date.parse(state.nextExpiry.perriCofres)));
+  assert.equal(state.nextExpiry.perriCofresMinijuego,undefined);
+  assert.deepEqual((await f.db.query("select chest_type,status from shop_inventory_chests where nick='LocalA' order by chest_type,status")).rows.map(r=>r.status),['available','expired','expired']);
+  assert.deepEqual((await f.db.query("select perri_cofres,perri_cofres_minijuego from shop_inventories where nick='LocalA'")).rows[0],{perri_cofres:1,perri_cofres_minijuego:0});
+  assert.deepEqual((await f.games.inventoryChests(f.user)).counts,state.counts);
+ }finally{await f.db.close()}
+});
+test('subir el contador directamente crea vigencia, sin duplicar cofres previamente registrados',async()=>{
+ const f=await fixture();try{
+  await f.db.exec(await readFile('sql/012-inventory-chest-grants.sql','utf8'));
+  await f.db.exec("update shop_inventories set perri_cofres=2,perri_cofres_minijuego=1 where nick='LocalA'");
+  assert.deepEqual((await f.db.query("select chest_type,count(*)::int quantity from shop_inventory_chests where nick='LocalA' group by chest_type order by chest_type")).rows,[{chest_type:'perriCofres',quantity:2},{chest_type:'perriCofresMinijuego',quantity:1}]);
+  await f.db.query("insert into shop_inventory_chests(chest_id,nick,chest_type,expires_at) values($1,'LocalA','perriCofres',now()+interval '30 days')",[randomUUID()]);
+  await f.db.exec("update shop_inventories set perri_cofres=3 where nick='LocalA'");
+  assert.equal((await f.db.query("select count(*)::int n from shop_inventory_chests where nick='LocalA' and chest_type='perriCofres'")).rows[0].n,3);
+ }finally{await f.db.close()}
+});
+test('reparación de tres cuentas conserva cofres vigentes y entrega dos de cada clase',async()=>{
+ const f=await fixture();try{
+  await f.db.exec("insert into shop_players(nick) values ('Tommy'),('Patoyaki'),('Perrisushi');insert into shop_inventories(nick,perri_cofres,perri_cofres_minijuego) values ('Tommy',5,4),('Patoyaki',5,5),('Perrisushi',1,1)");
+  await f.db.query("insert into shop_inventory_chests(chest_id,nick,chest_type,expires_at) values($1,'Tommy','perriCofres',now()+interval '1 day'),($2,'Tommy','perriCofresMinijuego',now()-interval '1 day')",[randomUUID(),randomUUID()]);
+  await f.db.exec(await readFile('sql/012-inventory-chest-grants.sql','utf8'));
+  await f.db.exec(await readFile('sql/013-repair-inventory-chests.sql','utf8'));
+  assert.deepEqual((await f.db.query("select nick,perri_cofres,perri_cofres_minijuego from shop_inventories where nick in ('Tommy','Patoyaki','Perrisushi') order by nick")).rows,[
+   {nick:'Patoyaki',perri_cofres:2,perri_cofres_minijuego:2},
+   {nick:'Perrisushi',perri_cofres:2,perri_cofres_minijuego:2},
+   {nick:'Tommy',perri_cofres:3,perri_cofres_minijuego:2}
+  ]);
+ }finally{await f.db.close()}
+});
+test('un cofre añadido desde Supabase después de caducar otro se puede abrir',async()=>{
+ const f=await fixture();try{
+  await f.db.exec("update shop_inventories set perri_cofres=1 where nick='LocalA'");
+  await f.db.query("insert into shop_inventory_chests(chest_id,nick,chest_type,expires_at) values($1,'LocalA','perriCofres',now()-interval '1 day')",[randomUUID()]);
+  await f.db.exec(await readFile('sql/012-inventory-chest-grants.sql','utf8'));
+  assert.equal((await f.db.query("select perri_cofres from shop_inventories where nick='LocalA'")).rows[0].perri_cofres,0);
+  await f.db.exec("update shop_inventories set perri_cofres=1 where nick='LocalA'");
+  const result=await f.games.execute(f.user,{action:'publicShopOpenInventoryChest',chestType:'perriCofres',chestOpenId:'server',idempotencyKey:randomUUID()});
+  assert.equal(result.ok,true,JSON.stringify(result));
+  assert.equal((await f.db.query("select perri_cofres from shop_inventories where nick='LocalA'")).rows[0].perri_cofres,0);
+  assert.equal((await f.db.query("select count(*)::int n from shop_inventory_chests where nick='LocalA' and status='opened'")).rows[0].n,1);
+ }finally{await f.db.close()}
+});
 test('cuentas antiguas sin historial auxiliar: abrir bolsas y cofres conserva contadores y evita duplicados',async()=>{
  const f=await fixture();try{
   await f.db.exec("update shop_inventories set perri_cofres=2,perri_cofres_minijuego=1,bolsa_gemas=1,bolsa_chatarra=1,bolsa_especial=1,cajita_armas=1 where nick='LocalA'");

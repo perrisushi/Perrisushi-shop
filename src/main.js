@@ -311,13 +311,16 @@ function containerArt(id,opened=false){
 }
 function inventoryItemMarkup(id){
  const item=itemDetails(id),quantity=dataState.inventory.inventory?.[id]??0,op=containerOperations.get(id)??(storedContainer(id)?.phase==='blocked'?{phase:'blocked',error:'No se pudo recuperar esta apertura. Revisa tu historial.'}:null),rewards=op?.result?.rewards;
+ const chestType=id==='perri_cofres'?'perriCofres':id==='perri_cofres_minijuego'?'perriCofresMinijuego':null;
+ const expiry=chestType?dataState.inventory.chestNextExpiry?.[chestType]:null;
+ const expiryText=expiry&&Number.isFinite(Date.parse(expiry))?new Intl.DateTimeFormat('es-ES',{dateStyle:'long',timeStyle:'short'}).format(new Date(expiry)):null;
  const canOpen=openableContainers.includes(id)&&(quantity>0||pendingContainer(id))&&op?.phase!=='blocked';
  return `<div class="modal-head"><h2 id="modal-title">${escapeText(rewards?'Recompensas obtenidas':item.name)}</h2><button type="button" data-action="close-modal" class="modal-close" aria-label="Cerrar">×</button></div>
  <div class="item-detail ${openableContainers.includes(id)?'container-detail':''}"><img src="${escapeText(openableContainers.includes(id)?containerArt(id,Boolean(rewards)):item.image)}" alt="${escapeText(item.name)}"/>
  ${rewards?`<p class="reward-confirmation">${escapeText(item.name)}</p><ul class="container-rewards">${rewards.map(reward=>{
   const key=String(reward.kind==='rpgItem'?'cajitaArmas':reward.kind??'').replace(/[A-Z]/g,c=>'_'+c.toLowerCase()),image=reward.kind==='logo'?ASSETS+'logo-'+logoId(reward.logoId)+'.webp':itemDetails(key).image;
   return `<li><img src="${escapeText(image)}" alt=""/><div><strong>${escapeText(reward.label)}</strong>${reward.kind==='rpgItem'?'<small>Guardado en el inventario de PerriRPG</small>':''}</div></li>`;
- }).join('')}</ul>${quantity>0?`<button type="button" class="textured-button container-open" data-next-container="${id}">Abrir otro</button>`:''}`:`<p class="item-quantity">Cantidad: <strong>${escapeText(quantity)}</strong></p>${item.description?'<p>'+escapeText(item.description)+'</p>':''}${canOpen?`${pendingContainer(id)?'<p class="container-consumption">Consulta el resultado de tu apertura anterior.</p>':''}<button type="button" class="textured-button container-open" data-open-container="${id}" ${op?.busy?'disabled aria-busy="true"':''}>${op?.busy?op.phase==='unknown'?'Consultando…':'Abriendo…':pendingContainer(id)?'Consultar apertura':'Abrir'}</button>`:''}`}
+ }).join('')}</ul>${quantity>0?`<button type="button" class="textured-button container-open" data-next-container="${id}">Abrir otro</button>`:''}`:`<p class="item-quantity">Cantidad: <strong>${escapeText(quantity)}</strong></p>${expiryText?`<p>Próximo cofre que caduca: <strong>${escapeText(expiryText)}</strong></p>`:''}${item.description?'<p>'+escapeText(item.description)+'</p>':''}${canOpen?`${pendingContainer(id)?'<p class="container-consumption">Consulta el resultado de tu apertura anterior.</p>':''}<button type="button" class="textured-button container-open" data-open-container="${id}" ${op?.busy?'disabled aria-busy="true"':''}>${op?.busy?op.phase==='unknown'?'Consultando…':'Abriendo…':pendingContainer(id)?'Consultar apertura':'Abrir'}</button>`:''}`}
  <p class="container-status" role="status">${escapeText(op?.error??'')}</p></div>`;
 }
 function paintContainer(id){
@@ -542,6 +545,14 @@ async function readInventoryData(){
  const generation=sessionEpoch;
  if(!api.peek('inventory')){try{await loadProfileData()}catch{}}
  const result=await api.getInventory();if(generation!==sessionEpoch)return result;
+ try{
+  const chests=await api.getInventoryChests();
+  if(generation!==sessionEpoch)return result;
+  if(chests?.counts&&result.inventory){
+   result.inventory={...result.inventory,perri_cofres:chests.counts.perriCofres,perri_cofres_minijuego:chests.counts.perriCofresMinijuego};
+   result.chestNextExpiry=chests.nextExpiry??{};
+  }
+ }catch(error){if(['session_expired','account_banned','account_suspended'].includes(error.code))throw error}
  applyInventorySnapshot(result);
  if(normalizeRoute(location.hash)==='inventory')paintStage();return result;
 }
