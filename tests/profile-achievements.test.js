@@ -15,6 +15,9 @@ test('Placa y lista distinguen el logro seleccionado sin modificar el perfil',()
  const before=JSON.stringify(profile),plaque=renderSelectedAchievement(profile),list=renderProfileAchievements(profile);
  assert.match(plaque,/Me gusta el marisco/);assert.doesNotMatch(plaque,/me_gusta_el_marisco/);
  assert.match(list,/is-selected/);assert.match(list,/Seleccionado/);assert.match(list,/Obtenido/);assert.match(list,/Logo especial del pase diario/);
+ assert.match(list,/<details class="profile-achievements"><summary>/);
+ assert.doesNotMatch(list,/<details class="profile-achievements" open/);
+ assert.match(list,/Equipado: Me gusta el marisco/);
  assert.match(list,/data-equip-title="me_gusta_el_marisco"/);
  assert.match(list,/Quitar título/);
  assert.doesNotMatch(list,/data-equip-title="Logo especial/);
