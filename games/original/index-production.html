@@ -7158,6 +7158,10 @@
     const SESSION_TOKEN_STORAGE_KEY = STORAGE_KEYS.sessionToken;
     const USER_LOGO_STORAGE_KEY = STORAGE_KEYS.selectedLogoMap;
     const MUSIC_ENABLED_STORAGE_KEY = "perri-shop-music-enabled-v2";
+    const MUSIC_CONTROLLED_BY_PARENT = (() => {
+      try { return window.parent !== window && window.parent.location.origin === window.location.origin; }
+      catch { return false; }
+    })();
     const INVENTORY_REFRESH_MS = 30000;
     const NOTIFICATION_REFRESH_MS = 5000;
     const CHAT_REFRESH_MS = 5000;
@@ -7620,6 +7624,7 @@
     function startBackgroundMusic() {
       if (!backgroundMusic) return;
       if (!musicEnabled) return;
+      if (MUSIC_CONTROLLED_BY_PARENT) return;
       backgroundMusic.volume = 0.5;
       if (!backgroundMusic.paused) return;
       backgroundMusic.play().catch(() => {});
@@ -7646,6 +7651,10 @@
       startBackgroundMusic();
     }
     function toggleBackgroundMusic() {
+      if (MUSIC_CONTROLLED_BY_PARENT) {
+        window.parent.postMessage({ type: "pw2-toggle-music" }, window.location.origin);
+        return;
+      }
       musicEnabled = !musicEnabled;
       persistMusicPreference();
       updateMusicButton();

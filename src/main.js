@@ -77,16 +77,22 @@ export function setAuthenticatedProfile(profile) {
   profileBadge.dataset.authenticated = profile?.authenticated === true ? 'true' : 'false';
 }
 setAuthenticatedProfile(null);
-// Música desactivada de inicio; cargar el MP3 solo tras una pulsación explícita.
-let musicEnabled = false;
+// Una sola preferencia para la web y los minijuegos del mismo origen.
+const MUSIC_ENABLED_STORAGE_KEY = 'perri-shop-music-enabled-v2';
+let musicEnabled = localStorage.getItem(MUSIC_ENABLED_STORAGE_KEY) === 'on';
 function renderMusicOption(){ musicButton.textContent = musicEnabled ? 'Apagar música' : 'Encender música'; musicButton.setAttribute('aria-pressed', String(musicEnabled)); }
+function saveMusicOption(){ localStorage.setItem(MUSIC_ENABLED_STORAGE_KEY,musicEnabled?'on':'off');renderMusicOption(); }
 async function toggleMusic() {
-  if(musicEnabled){backgroundMusic.pause();musicEnabled=false;renderMusicOption();return;}
+  if(musicEnabled){backgroundMusic.pause();musicEnabled=false;saveMusicOption();return;}
   backgroundMusic.volume = 0.5;
-  try {await backgroundMusic.play();musicEnabled=true;}
+  try {await backgroundMusic.play();musicEnabled=true;saveMusicOption();}
   catch {musicEnabled=false;openModal('music-error');}
   renderMusicOption();
 }
+window.addEventListener('storage',event=>{if(event.key!==MUSIC_ENABLED_STORAGE_KEY)return;musicEnabled=event.newValue==='on';renderMusicOption();if(musicEnabled){backgroundMusic.volume=0.5;void backgroundMusic.play().catch(()=>{})}else backgroundMusic.pause()});
+window.addEventListener('pointerdown',()=>{if(musicEnabled&&backgroundMusic.paused)void backgroundMusic.play().catch(()=>{})},{passive:true});
+window.addEventListener('keydown',()=>{if(musicEnabled&&backgroundMusic.paused)void backgroundMusic.play().catch(()=>{})});
+if(musicEnabled){backgroundMusic.volume=0.5;void backgroundMusic.play().catch(()=>{})}
 
 const menuToggle = document.querySelector('.nav-toggle');
 let lastFocus = null;
@@ -491,7 +497,7 @@ document.addEventListener('keydown', e => {
   }
 });
 window.addEventListener('hashchange',render);
-window.addEventListener('message',event=>{if(event.origin!==location.origin||event.source!==overlay.querySelector('.original-game')?.contentWindow)return;if(['perriduelos-exit','perripet-exit'].includes(event.data?.type)){closeModal();return}if(event.data?.type==='pw2-game-context-request'&&gameBootstrap&&typeof event.data.id==='string')event.source.postMessage({type:'pw2-game-context',id:event.data.id,context:gameBootstrap},location.origin);if(event.data?.type==='pw2-game-updated')api.invalidate(['inventory','profile','cosmetics','history','notifications','users']);if(event.data?.type==='pw2-session-expired')errorState({code:'session_expired'})});
+window.addEventListener('message',event=>{if(event.origin!==location.origin||event.source!==overlay.querySelector('.original-game')?.contentWindow)return;if(event.data?.type==='pw2-toggle-music'){void toggleMusic();return}if(['perriduelos-exit','perripet-exit'].includes(event.data?.type)){closeModal();return}if(event.data?.type==='pw2-game-context-request'&&gameBootstrap&&typeof event.data.id==='string')event.source.postMessage({type:'pw2-game-context',id:event.data.id,context:gameBootstrap},location.origin);if(event.data?.type==='pw2-game-updated')api.invalidate(['inventory','profile','cosmetics','history','notifications','users']);if(event.data?.type==='pw2-session-expired')errorState({code:'session_expired'})});
 window.addEventListener('pageshow',event=>{if(event.persisted)void initializeGoogleAccess()});
 renderMusicOption();
 overlay.innerHTML='<section class="modal-card" role="status">Comprobando sesión…</section>';overlay.hidden=false;
