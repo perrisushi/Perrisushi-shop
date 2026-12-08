@@ -6,6 +6,7 @@ test('usa mismo origen y nunca expone secretos ni tokens',async()=>{
  const calls=[];const api=createApiClient({fetchImpl:async(url,opts)=>{calls.push([url,opts]);return json({authenticated:false});}});
  await api.getSession();
  assert.equal(calls[0][0],'/api/session');assert.equal(calls[0][1].credentials,'same-origin');
+ assert.equal(calls[0][1].mode,'cors');assert.equal(calls[0][1].redirect,'error');
  assert.equal(calls[0][1].cache,'no-store');assert.equal(calls[0][1].method,'GET');
 });
 test('sin polling: consultas deduplicadas y caché temporal',async()=>{

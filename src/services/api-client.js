@@ -84,7 +84,7 @@ export function createApiClient({fetchImpl = globalThis.fetch, base = '/api', no
       const timer=setTimeout(()=>controller.abort(),timeoutMs);
       try {
         const response=await fetchImpl(target, {
-          method, credentials:'same-origin', mode:'same-origin', cache:'no-store', redirect:'error',
+          method, credentials:'same-origin', mode:'cors', cache:'no-store', redirect:'error',
           headers: method==='POST' ? {'Content-Type':'application/json','Accept':'application/json',...(csrfToken?{'X-CSRF-Token':csrfToken}:{})} : {'Accept':'application/json'},
           ...(body===undefined?{}:{body:JSON.stringify(body)}), signal:controller.signal
         });
