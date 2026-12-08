@@ -3,6 +3,7 @@ import {cosmeticState,equipCosmetic,normalizedComposition,saleCosmetics} from '.
 import {verifiedRaffleEntries} from './raffle-integrity.mjs';
 import {createHash} from 'node:crypto';import {sessionKey} from './security.mjs';import {BackendError} from './repository.mjs';import {fail} from './moderation.mjs';
 const integer=v=>{const n=Number(v);if(!Number.isSafeInteger(n)||n<0||n>2147483647)fail(409,'invalid_balance');return n};
+const achievementTitles=new Set(['me_gusta_el_marisco','classic_coleccionista_amarilla','classic_coleccionista_naranja','classic_coleccionista_morada','classic_coleccionista_rosa','classic_coleccionista_azul','classic_senor_gemas','classic_arcoiris_gemantico','v4_fan_perruleta','v4_suertudo','v4_ganador_perruleta','v4_triganador','v4_me_gustan_arcades']);
 export function createCommunity({pool,moderation,resources=[],cosmeticsEnabled=false}={}){
  const enabled=moderation?.enabled===true;
  async function tx(user,write,scope,work){
@@ -62,7 +63,17 @@ export function createCommunity({pool,moderation,resources=[],cosmeticsEnabled=f
    if(reservation)await c.query('INSERT INTO public.pw2_raffle_ticket_reservations(operation_id,raffle_id,nick,ticket_field,quantity,available_before,available_after) VALUES($1,$2,$3,$4,$5,$6,$7)',[operation,body.id,user.nick,reservation.ticketField,reservation.quantity,reservation.availableBefore,reservation.availableAfter]);return result;
   });
  }
- return {enabled,cosmeticsEnabled,read,execute,equip:(user,body)=>{if(!cosmeticsEnabled)fail(403,'operation_disabled');return tx(user,true,null,c=>equipCosmetic(c,user.nick,body))},compositions:(user,nicks)=>tx(user,false,null,async c=>{
+ return {enabled,cosmeticsEnabled,read,execute,equipTitle:(user,body)=>{
+  if(!body||Object.keys(body).join(',')!=='id'||typeof body.id!=='string'||body.id!==''&&!achievementTitles.has(body.id))fail(400,'invalid_request');
+  return tx(user,true,null,async c=>{
+   const profile=(await c.query('SELECT achievements FROM public.shop_profiles WHERE nick=$1 FOR UPDATE',[user.nick])).rows[0];
+   if(!profile)fail(404,'not_found');
+   if(body.id&&(!Array.isArray(profile.achievements)||!profile.achievements.includes(body.id)))fail(403,'title_locked');
+   await c.query('UPDATE public.shop_profiles SET selected_title_id=$1,updated_at=now() WHERE nick=$2',[body.id,user.nick]);
+   await c.query('UPDATE public.shop_public_users SET selected_title_id=$1,updated_at=now() WHERE nick=$2',[body.id,user.nick]);
+   return {ok:true,selectedTitleId:body.id};
+  });
+ },equip:(user,body)=>{if(!cosmeticsEnabled)fail(403,'operation_disabled');return tx(user,true,null,c=>equipCosmetic(c,user.nick,body))},compositions:(user,nicks)=>tx(user,false,null,async c=>{
   if(!cosmeticsEnabled)return {};const rows=(await c.query('SELECT p.nick,p.selected_logo_id,p.owned_logo_ids,p.cosmetics,a.is_admin FROM public.shop_profiles p JOIN public.shop_access a ON a.nick=p.nick WHERE p.nick=ANY($1::text[])',[nicks])).rows;return Object.fromEntries(rows.map(p=>[p.nick,normalizedComposition(p,p.is_admin)]));
  })};
 }

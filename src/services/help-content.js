@@ -29,12 +29,12 @@ export const itemCatalog=Object.freeze({
   "boleto_sorteo2": {
     "name": "Boleto de Sorteo 2",
     "description": "Participa en el mismo sorteo que los boletos de la Perruleta 4.0. Hasta 3 se compran con PC y 1 se obtiene al unir fragmentos.",
-    "image": "./public/assets/objeto-boleto.webp"
+    "image": "./public/assets/objeto-perriboleto.png"
   },
   "mini_sorteo": {
     "name": "Fragmento de Perriboleto",
     "description": "Reúne 3 para canjearlos por 1 Boleto de Sorteo 2, una vez por sorteo. Puedes recibir hasta 3 fragmentos por sorteo.",
-    "image": "./public/assets/objeto-boleto.webp"
+    "image": "./public/assets/objeto-mini-sorteo.png"
   },
   "random_key": {
     "name": "Random Key",
@@ -145,7 +145,7 @@ export const itemCatalog=Object.freeze({
   },
   "boleto_sorteo1": {
     "name": "Boleto de Sorteo 1",
-    "image": "./public/assets/objeto-boleto.webp"
+    "image": "./public/assets/objeto-perriboleto.png"
   },
   "chatarra": {
     "name": "Chatarra",
@@ -209,7 +209,21 @@ export const gameDescriptions=Object.freeze({
 });
 
 // Nombres públicos verificados en ACHIEVEMENT_CATALOG de games-original.cjs.
-export const achievementNames=Object.freeze({me_gusta_el_marisco:'Me gusta el marisco'});
+export const achievementNames=Object.freeze({
+ me_gusta_el_marisco:'Me gusta el marisco',
+ classic_coleccionista_amarilla:'Coleccionista de Gemas Amarillas',
+ classic_coleccionista_naranja:'Coleccionista de Gemas Naranjas',
+ classic_coleccionista_morada:'Coleccionista de Gemas Moradas',
+ classic_coleccionista_rosa:'Coleccionista de Gemas Rosas',
+ classic_coleccionista_azul:'Coleccionista de Gemas Azules',
+ classic_senor_gemas:'El señor de las Gemas',
+ classic_arcoiris_gemantico:'Arcoíris Gemántico',
+ v4_fan_perruleta:'Fan de la Perruleta',
+ v4_suertudo:'Suertudo',
+ v4_ganador_perruleta:'Ganador de Perruleta',
+ v4_triganador:'Triganador',
+ v4_me_gustan_arcades:'Me gustan las arcades'
+});
 export function achievementName(value){
  if(typeof value!=='string')return '';
  const key=value.trim();

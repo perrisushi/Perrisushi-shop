@@ -386,7 +386,19 @@ const PUBLIC_DUEL_COMBAT_RULES = {
 };
 
 const ACHIEVEMENT_CATALOG = [
-  { id: "me_gusta_el_marisco", name: "Me gusta el marisco", description: "Derrota a Rey Cangrosio IV en PerriRPG.", icon: "🦀", title: "Me gusta el marisco", metric: "rpgBossWins", target: 1 }
+  { id: "me_gusta_el_marisco", name: "Me gusta el marisco", description: "Derrota a Rey Cangrosio IV en PerriRPG.", icon: "🦀", title: "Me gusta el marisco", metric: "rpgBossWins", target: 1 },
+  { id: "classic_coleccionista_amarilla", name: "Coleccionista de Gemas Amarillas", description: "Consigue 10 gemas amarillas en una misma ronda de Perruleta Classic.", icon: "💛", title: "Coleccionista de Gemas Amarillas", metric: "external", target: 1 },
+  { id: "classic_coleccionista_naranja", name: "Coleccionista de Gemas Naranjas", description: "Consigue 10 gemas naranjas en una misma ronda de Perruleta Classic.", icon: "🧡", title: "Coleccionista de Gemas Naranjas", metric: "external", target: 1 },
+  { id: "classic_coleccionista_morada", name: "Coleccionista de Gemas Moradas", description: "Consigue 10 gemas moradas en una misma ronda de Perruleta Classic.", icon: "💜", title: "Coleccionista de Gemas Moradas", metric: "external", target: 1 },
+  { id: "classic_coleccionista_rosa", name: "Coleccionista de Gemas Rosas", description: "Consigue 10 gemas rosas en una misma ronda de Perruleta Classic.", icon: "🩷", title: "Coleccionista de Gemas Rosas", metric: "external", target: 1 },
+  { id: "classic_coleccionista_azul", name: "Coleccionista de Gemas Azules", description: "Consigue 10 gemas azules en una misma ronda de Perruleta Classic.", icon: "💙", title: "Coleccionista de Gemas Azules", metric: "external", target: 1 },
+  { id: "classic_senor_gemas", name: "El señor de las Gemas", description: "Gana una ronda de Perruleta Classic.", icon: "💎", title: "El señor de las Gemas", metric: "external", target: 1 },
+  { id: "classic_arcoiris_gemantico", name: "Arcoíris Gemántico", description: "Obtén los cinco logros de coleccionista de gemas.", icon: "🌈", title: "Arcoíris Gemántico", metric: "external", target: 1 },
+  { id: "v4_fan_perruleta", name: "Fan de la Perruleta", description: "Haz girar 500 veces la Perruleta 4.0.", icon: "🎡", title: "Fan de la Perruleta", metric: "external", target: 1 },
+  { id: "v4_suertudo", name: "Suertudo", description: "Gana tres sorteos consecutivos de Perruleta 4.0.", icon: "🍀", title: "Suertudo", metric: "external", target: 1 },
+  { id: "v4_ganador_perruleta", name: "Ganador de Perruleta", description: "Gana una vez el sorteo de Perruleta 4.0.", icon: "🏆", title: "Ganador de Perruleta", metric: "external", target: 1 },
+  { id: "v4_triganador", name: "Triganador", description: "Gana tres sorteos de Perruleta 4.0 en total.", icon: "🏅", title: "Triganador", metric: "external", target: 1 },
+  { id: "v4_me_gustan_arcades", name: "Me gustan las arcades", description: "Consigue 100 monedas en la Perruleta 4.0.", icon: "🪙", title: "Me gustan las arcades", metric: "external", target: 1 }
 ];
 const ACHIEVEMENT_ID_SET = new Set(ACHIEVEMENT_CATALOG.map((entry) => entry.id));
 
@@ -1814,7 +1826,7 @@ async function buildAchievementSystem(nick, inventory, profile) {
     achievementSystem: {
       catalog: ACHIEVEMENT_CATALOG.map(({ metric, ...entry }) => ({
         ...entry,
-        progress: Math.min(entry.target, toNumber(metrics[metric])),
+        progress: unlockedIds.has(entry.id) ? entry.target : Math.min(entry.target, toNumber(metrics[metric])),
         unlocked: unlockedIds.has(entry.id)
       })),
       unlockedIds: Array.from(unlockedIds),

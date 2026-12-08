@@ -655,6 +655,21 @@ document.addEventListener('submit',async event=>{
  finally{if(submit.isConnected)submit.disabled=false}
 });
 const pendingPersonalChanges=new Set();
+document.addEventListener('click',async event=>{
+ const button=event.target.closest('[data-equip-title]');
+ if(!button||!session||pendingPersonalChanges.has('title'))return;
+ const id=button.dataset.equipTitle;
+ if(!profileState.profile?.achievements?.includes(id))return;
+ const generation=sessionEpoch;
+ pendingPersonalChanges.add('title');button.disabled=true;
+ try{
+  await api.equipTitle(profileState.profile.selectedTitleId===id?'':id);
+  await loadProfileData();
+  if(generation===sessionEpoch)paintStage();
+ }catch(error){
+  if(generation===sessionEpoch){const status=stage.querySelector('.achievement-update');if(status)status.textContent=error.code==='title_locked'?'Este logro aún no está desbloqueado.':message({error:error.code});button.disabled=false}
+ }finally{pendingPersonalChanges.delete('title')}
+});
 async function savePersonalChange(kind,id,button){
  if(pendingPersonalChanges.has(kind)||!session)return;
  pendingPersonalChanges.add(kind);button.disabled=true;const generation=sessionEpoch;

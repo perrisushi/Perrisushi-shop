@@ -12,7 +12,7 @@ export function mutationDomains(path,body={}){
  if(path==='/auth/google/start')return body.mode==='link'?['google']:null;
  if(path==='/auth/google/cancel')return ['google'];
  if(path==='/notifications/read')return ['notifications'];
- if(['/profile/avatar','/profile/cosmetics'].includes(path))return ['profile','cosmetics','users'];
+ if(['/profile/avatar','/profile/cosmetics','/profile/title'].includes(path))return ['profile','cosmetics','users'];
  if(path==='/store/buy')return [...ECONOMIC_DATA,'store'];
  if(path==='/inventory/open'||path==='/games/action')return ECONOMIC_DATA;
  if(path==='/shop/raffles/buy'||path==='/raffles/register')return [...ECONOMIC_DATA,'raffles'];
