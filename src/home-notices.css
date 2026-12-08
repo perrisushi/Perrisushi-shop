@@ -2,9 +2,7 @@
 .home-notice-layer{position:fixed;inset:0;z-index:11000;display:grid;place-items:center;padding:20px;background:rgba(13,5,3,.68)}
 .home-notice-card{position:relative;width:min(760px,94vw);max-height:92dvh;display:flex;flex-direction:column;align-items:flex-end}
 .home-notice-art{display:block;width:100%;height:auto;max-height:calc(92dvh - 54px);object-fit:contain;filter:drop-shadow(0 20px 24px rgba(0,0,0,.45))}
-.home-notice-close{position:relative;width:clamp(42px,6vw,58px);height:clamp(42px,6vw,58px);padding:0;margin-top:-3px;margin-right:2px;z-index:1;appearance:none;border:0;border-radius:0;background:transparent;box-shadow:none;outline:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.home-notice-layer[data-notice="sele-help-v1"] .home-notice-close{top:-12px}
-.home-notice-layer[data-notice="perruleta-classic-v1"] .home-notice-close{top:8px}
+.home-notice-close{position:relative;width:clamp(42px,6vw,58px);height:clamp(42px,6vw,58px);padding:0;margin-top:8px;margin-right:8px;z-index:1;appearance:none;border:0;border-radius:0;background:transparent;box-shadow:none;outline:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .home-notice-close img{display:block;width:100%;height:100%;object-fit:contain}
 .home-notice-close:hover{transform:scale(1.06)}
 .home-notice-close:focus-visible{outline:none;box-shadow:none}
