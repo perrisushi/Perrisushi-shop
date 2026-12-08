@@ -207,3 +207,7 @@ dialogueStage.addEventListener('keydown', event => {
   }
 });
 
+// En la web principal la bellota externa ya ha recibido el clic.
+// La interna está oculta: inicia directamente el saludo dentro de la ventana.
+if (new URLSearchParams(location.search).has('embedded')) acornLauncher.click();
+
