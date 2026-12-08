@@ -16,7 +16,7 @@ export function createRepository({url,key,fetchImpl=globalThis.fetch,allowSessio
   if(!Object.hasOwn(SELECT,table))throw new BackendError(403,'operation_disabled');
   const safePatch=method==='PATCH'&&nick!==undefined&&((table==='shop_profiles'&&Object.keys(body??{}).join(',')==='selected_logo_id'&&filters.owned_logo_ids)||(table==='shop_public_users'&&Object.keys(body??{}).join(',')==='logo_id')||(table==='shop_notifications'&&Object.keys(body??{}).join(',')==='read_at'&&filters.id&&filters.read_at==='is.null'));
   const sessionPatch=table==='shop_sessions'&&method==='PATCH'&&allowSessionWrites&&nick!==undefined&&/^eq\.v2:[a-f0-9]{64}$/.test(filters.token??'')&&typeof filters.expires_at==='string'&&typeof filters.and==='string'&&Object.keys(body??{}).join(',')==='expires_at,updated_at';
-  const noticeInsert=table==='shop_home_notices'&&method==='POST'&&nick===undefined&&typeof body?.nick==='string'&&['sele-help-v1','perruleta-classic-v1'].includes(body?.notice_id)&&Object.keys(body).sort().join(',')==='nick,notice_id';
+  const noticeInsert=table==='shop_home_notices'&&method==='POST'&&nick===undefined&&typeof body?.nick==='string'&&['sele-help-v1','perruleta-classic-v1','google-login-v1'].includes(body?.notice_id)&&Object.keys(body).sort().join(',')==='nick,notice_id';
   if(method!=='GET'&&!safePatch&&!sessionPatch&&!noticeInsert&&(table!=='shop_sessions'||!allowSessionWrites||!['POST','DELETE'].includes(method)))throw new BackendError(403,'session_writes_disabled');
   const target=new URL('/rest/v1/'+table,origin);target.searchParams.set('select',adminRole&&table==='shop_access'?'nick,active,is_admin':joinedSession&&table==='shop_sessions'?'nick,expires_at,shop_players!inner(active,shop_access!inner(active))':publicList&&table==='shop_players'?'nick,shop_access!inner(active),shop_public_users!inner(pc,logo_id,karma,achievements,selected_title_id)':statusOnly&&table==='shop_access'?'nick,active':SELECT[table]);
   if(method==='GET')target.searchParams.set('limit',String(Math.min(51,Math.max(1,limit))));
@@ -95,7 +95,7 @@ export function createRepository({url,key,fetchImpl=globalThis.fetch,allowSessio
   setAvatar:(nick,id)=>query('shop_profiles',{nick,method:'PATCH',filters:{owned_logo_ids:'cs.'+JSON.stringify([id])},body:{selected_logo_id:id}}),
   syncPublicAvatar:(nick,id)=>query('shop_public_users',{nick,method:'PATCH',body:{logo_id:id}}),
   operationReceipt:(nick,id)=>one('shop_operations',{nick,filters:{operation_id:'eq.pw2:economy:'+id.toLowerCase()}}),
-  homeNotices:async nick=>(await query('shop_home_notices',{nick,limit:2})).map(row=>row.notice_id),
+  homeNotices:async nick=>(await query('shop_home_notices',{nick,limit:3})).map(row=>row.notice_id),
   dismissHomeNotice:(nick,noticeId)=>query('shop_home_notices',{method:'POST',body:{nick,notice_id:noticeId}}),
   readNotification:(nick,id)=>query('shop_notifications',{nick,method:'PATCH',filters:{id:'eq.'+String(id),read_at:'is.null'},body:{read_at:new Date().toISOString()}}),
   page:(kind,nick,{cursor,limit,state='unread'})=>{

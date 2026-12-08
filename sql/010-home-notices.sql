@@ -3,7 +3,7 @@
 BEGIN;
 CREATE TABLE IF NOT EXISTS public.shop_home_notices (
   nick text NOT NULL REFERENCES public.shop_players(nick) ON DELETE CASCADE,
-  notice_id text NOT NULL CHECK (notice_id IN ('sele-help-v1','perruleta-classic-v1')),
+  notice_id text NOT NULL CHECK (notice_id IN ('sele-help-v1','perruleta-classic-v1','google-login-v1')),
   dismissed_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (nick,notice_id)
 );

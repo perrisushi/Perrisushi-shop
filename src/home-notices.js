@@ -1,6 +1,7 @@
 const notices = [
   {id:'sele-help-v1',file:'sele-ayuda-gif.gif',label:'Sele te puede ayudar ahora'},
-  {id:'perruleta-classic-v1',file:'perruleta-classic-gif.gif',label:'Perruleta Classic de vuelta en Twitch'}
+  {id:'perruleta-classic-v1',file:'perruleta-classic-gif.gif',label:'Perruleta Classic de vuelta en Twitch'},
+  {id:'google-login-v1',file:'sele-noticia-google.gif',label:'Inicia sesión con Google desde Perfil'}
 ];
 const asset='./public/sele-assistant/assets/';
 

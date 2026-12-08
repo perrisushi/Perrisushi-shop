@@ -30,6 +30,8 @@ test('avisos de Inicio se guardan por cuenta con CSRF',()=>use(async({login,requ
  assert.equal((await request('/home-notices/dismiss',{method:'POST',cookie:alpha.cookie,csrf:alpha.csrf,body:{id:'wrong'}})).status,400);
  assert.equal((await request('/home-notices/dismiss',{method:'POST',cookie:alpha.cookie,csrf:alpha.csrf,body:{id:'sele-help-v1'}})).status,200);
  assert.deepEqual((await request('/home-notices',{cookie:alpha.cookie})).data,{dismissed:['sele-help-v1']});
+ assert.equal((await request('/home-notices/dismiss',{method:'POST',cookie:alpha.cookie,csrf:alpha.csrf,body:{id:'google-login-v1'}})).status,200);
+ assert.deepEqual((await request('/home-notices',{cookie:alpha.cookie})).data,{dismissed:['sele-help-v1','google-login-v1']});
  assert.deepEqual((await request('/home-notices',{cookie:beta.cookie})).data,{dismissed:[]});
 }));
 test('usuario desconocido, desactivado y contraseña incorrecta tienen el mismo error',()=>use(async({login})=>{

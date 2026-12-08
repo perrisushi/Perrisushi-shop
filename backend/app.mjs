@@ -279,7 +279,7 @@ export function createBackend({repository,economy,games,perriland,perruletas,goo
      send(200,{ok:true,avatarId:body.avatarId});return;
     }
     if(route==='/api/home-notices/dismiss'){
-     if(Object.keys(body).join(',')!=='id'||!['sele-help-v1','perruleta-classic-v1'].includes(body.id))fail(400,'invalid_request');
+     if(Object.keys(body).join(',')!=='id'||!['sele-help-v1','perruleta-classic-v1','google-login-v1'].includes(body.id))fail(400,'invalid_request');
      await repository.dismissHomeNotice(user.nick,body.id);send(200,{ok:true});return;
     }
     if(route==='/api/notifications/read'){
