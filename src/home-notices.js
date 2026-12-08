@@ -8,31 +8,29 @@ export function createHomeNotices({api,stage,scene,siteOverlay}) {
   const layer=document.createElement('div');
   layer.className='home-notice-layer';
   layer.hidden=true;
-  layer.innerHTML='<div class="home-notice-card" role="dialog" aria-modal="true" aria-label="Aviso de PerriWeb"><img class="home-notice-art" alt=""><button class="home-notice-close" type="button" aria-label="Cerrar aviso"><img src="'+asset+'menu/boton-cerrar-sele.png" alt=""></button><p class="home-notice-error" role="alert" hidden>No se pudo guardar el cierre. Inténtalo otra vez.</p></div>';
+  layer.innerHTML='<div class="home-notice-card" role="dialog" aria-modal="true" aria-label="Aviso de PerriWeb"><img class="home-notice-art" alt=""><button class="home-notice-close" type="button" aria-label="Cerrar aviso"><img src="'+asset+'menu/boton-cerrar-sele.png" alt=""></button></div>';
   document.body.append(layer);
   const art=layer.querySelector('.home-notice-art');
   const close=layer.querySelector('.home-notice-close');
-  const error=layer.querySelector('.home-notice-error');
-  let nick=null,dismissed=new Set(),current=null,loading=false,saving=false,epoch=0;
+  let nick=null,dismissed=new Set(),current=null,loading=false,epoch=0;
+  const localKey=account=>'pw2-home-notices:'+account;
+  const localSeen=account=>{try{return new Set(JSON.parse(localStorage.getItem(localKey(account))??'[]').filter(id=>notices.some(item=>item.id===id)))}catch{return new Set()}};
+  const remember=(account,id)=>{try{const seen=localSeen(account);seen.add(id);localStorage.setItem(localKey(account),JSON.stringify([...seen]))}catch{}};
   const canShow=()=>nick&&stage.classList.contains('show-home')&&document.body.dataset.access==='ready'&&siteOverlay.hidden&&document.querySelector('.sele-popup-layer')?.hidden!==false;
   function hide(){layer.hidden=true;current=null;scene.inert=false}
   function showNext(){
-    if(!canShow()||loading||saving){if(!layer.hidden)hide();return}
+    if(!canShow()||loading){if(!layer.hidden)hide();return}
     const next=notices.find(item=>!dismissed.has(item.id));
     if(!next){hide();return}
     if(current?.id===next.id&&!layer.hidden)return;
     current=next;art.src=asset+'notices/'+next.file;art.alt=next.label;
-    error.hidden=true;layer.hidden=false;scene.inert=true;close.focus({preventScroll:true});
+    layer.hidden=false;scene.inert=true;close.focus({preventScroll:true});
   }
-  close.addEventListener('click',async()=>{
-    if(!current||saving)return;
-    saving=true;close.disabled=true;error.hidden=true;
-    const id=current.id,account=nick,requestEpoch=epoch;
-    try{
-      await api.dismissHomeNotice(id);
-      if(requestEpoch===epoch&&account===nick){dismissed.add(id);hide()}
-    }catch{if(requestEpoch===epoch)error.hidden=false}
-    finally{saving=false;close.disabled=false;showNext()}
+  close.addEventListener('click',()=>{
+    if(!current)return;
+    const id=current.id,account=nick;
+    dismissed.add(id);remember(account,id);hide();showNext();
+    void api.dismissHomeNotice(id).catch(()=>{});
   });
   const observer=new MutationObserver(()=>showNext());
   observer.observe(stage,{attributes:true,attributeFilter:['class']});
@@ -44,14 +42,21 @@ export function createHomeNotices({api,stage,scene,siteOverlay}) {
     const requestEpoch=++epoch,account=nick;
     if(!account)return;
     loading=true;if(!layer.hidden)hide();
-    try{const result=await api.getHomeNotices();if(requestEpoch===epoch&&account===nick)dismissed=new Set(Array.isArray(result.dismissed)?result.dismissed:[])}
-    catch{if(requestEpoch===epoch)dismissed=new Set(notices.map(item=>item.id))}
+    try{
+      const result=await api.getHomeNotices();
+      if(requestEpoch===epoch&&account===nick){
+        const remote=new Set(Array.isArray(result.dismissed)?result.dismissed:[]);
+        const pending=[...localSeen(account)].filter(id=>!remote.has(id));
+        dismissed=new Set([...remote,...pending]);
+        for(const id of pending)void api.dismissHomeNotice(id).catch(()=>{});
+      }
+    }catch{if(requestEpoch===epoch)dismissed=localSeen(account)}
     finally{if(requestEpoch===epoch){loading=false;showNext()}}
   }
   return {setUser(value){
     const next=typeof value==='string'?value:null;
     if(next===nick){showNext();return}
-    nick=next;epoch++;dismissed=new Set();loading=false;hide();
+    nick=next;epoch++;dismissed=next?localSeen(next):new Set();loading=false;hide();
     if(next)void refresh();
   }};
 }
