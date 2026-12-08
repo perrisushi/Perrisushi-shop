@@ -135,6 +135,9 @@ export function createGames({pool,legacy,enabled=false,sourceCompatible=true,mod
     const chance=body.chestType==='perriCofres'?0.05:0.025;
     const round=(await client.query("SELECT id FROM public.pw2_perruleta_rounds WHERE game='v4' AND status='active' LIMIT 1")).rows[0];
     if(round){
+     // Una cuenta antigua puede tener inventario sin fila en el sorteo.
+     // Registrar su estado antes del posible premio; nunca bloquear el cofre.
+     await client.query('INSERT INTO public.pw2_perruleta_users(nick) SELECT nick FROM public.shop_players WHERE nick=$1 ON CONFLICT(nick) DO NOTHING',[user.nick]);
      const owner=(await client.query('SELECT id FROM public.pw2_perruleta_users WHERE nick=$1',[user.nick])).rows[0];
      if(!owner)throw new BackendError(503,'games_unavailable');
      await client.query('INSERT INTO public.pw2_perruleta_progress(round_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING',[round.id,owner.id]);

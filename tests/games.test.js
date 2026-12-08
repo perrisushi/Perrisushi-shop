@@ -302,6 +302,17 @@ test('el Perricofre normal tiene el doble de probabilidad de fragmento',async()=
   assert.equal((await f.db.query("SELECT mini_sorteo FROM shop_inventories WHERE nick='LocalA'")).rows[0].mini_sorteo,1);
  }finally{Math.random=random;await f.db.close()}
 });
+test('una cuenta sin registro en la Perruleta puede abrir un Perricofre',async()=>{
+ const f=await fixture();try{
+  await f.db.exec('ALTER TABLE shop_inventories ADD COLUMN boleto_sorteo1 integer NOT NULL DEFAULT 0');
+  await f.db.exec(await readFile('sql/007-perruletas.sql','utf8'));
+  await f.db.exec("DELETE FROM pw2_perruleta_progress WHERE user_id=(SELECT id FROM pw2_perruleta_users WHERE nick='LocalA');DELETE FROM pw2_perruleta_users WHERE nick='LocalA';UPDATE shop_inventories SET perri_cofres=1 WHERE nick='LocalA'");
+  const result=await f.games.execute(f.user,{action:'publicShopOpenInventoryChest',chestType:'perriCofres',chestOpenId:'server',idempotencyKey:randomUUID()});
+  assert.equal(result.ok,true,JSON.stringify(result));
+  assert.equal((await f.db.query("SELECT count(*)::int n FROM pw2_perruleta_users WHERE nick='LocalA'")).rows[0].n,1);
+  assert.equal((await f.db.query("SELECT perri_cofres FROM shop_inventories WHERE nick='LocalA'")).rows[0].perri_cofres,0);
+ }finally{await f.db.close()}
+});
 
 test('apertura: sin propiedad, caducado, identidad ajena, manipulación y fallo de registro no conceden premios',async()=>{
  const f=await fixture();try{

@@ -220,6 +220,16 @@ test('inventario informa el motivo de apertura bloqueada sin ocultar cantidades 
   const auth=await login(),response=await request('/inventory',{cookie:auth.cookie});assert.equal(response.status,200);assert.equal(response.data.canOpenContainers,false);assert.equal(response.data.containerOpeningReason,'inventory_mismatch');assert.equal(response.data.inventory.pc,8);assert.ok(!JSON.stringify(response.data).includes('token'));
  },{games:{containerState:async()=>({available:false,reason:'inventory_mismatch'})}});
 });
+test('ruta de caducidad de Perricofres responde para la cuenta autenticada',()=>{
+ const calls=[];return use(async({login,request})=>{
+  assert.equal((await request('/inventory/chests')).status,401);
+  const auth=await login();
+  const response=await request('/inventory/chests',{cookie:auth.cookie});
+  assert.equal(response.status,200);
+  assert.deepEqual(response.data,{counts:{perriCofres:2,perriCofresMinijuego:1},nextExpiry:{perriCofres:'2027-01-08T12:00:00.000Z'}});
+  assert.deepEqual(calls,['Alpha']);
+ },{games:{inventoryChests:async user=>{calls.push(user.nick);return {counts:{perriCofres:2,perriCofresMinijuego:1},nextExpiry:{perriCofres:'2027-01-08T12:00:00.000Z'}}}}});
+});
 test('consulta de apertura exige sesión, limita parámetros y utiliza la identidad autenticada',()=>{
  const calls=[];return use(async({login,request})=>{
   const id='22345678-1234-4234-8234-123456789abc',path='/inventory/open/status?itemId=perri_cofres&id='+id;
