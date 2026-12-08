@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {gzip as gzipCallback} from 'node:zlib';
 import {promisify} from 'node:util';
 import {publicPattern,wheelPattern,gamePath,gameHtml} from './public-paths.mjs';
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webp':'image/webp','.mp3':'audio/mpeg','.wav':'audio/wav','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.json':'application/json','.woff2':'font/woff2'};
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webp':'image/webp','.mp3':'audio/mpeg','.wav':'audio/wav','.png':'image/png','.gif':'image/gif','.jpg':'image/jpeg','.svg':'image/svg+xml','.json':'application/json','.woff2':'font/woff2'};
 const gzip=promisify(gzipCallback);
 export function serveSite({root=resolve(import.meta.dirname,'../dist'),authenticate=async()=>null,authorizeAdmin=async()=>false}={}){
  const obsPath='/games/perriland/obs.html',perrilandPath='/games/perriland/index.html';
@@ -44,7 +44,7 @@ export function serveSite({root=resolve(import.meta.dirname,'../dist'),authentic
   }
   try{
    const entry=await load(path,isGame),compressed=entry.zipped&&/\bgzip\b(?!\s*;\s*q=0(?:\.0*)?(?:\s|,|$))/i.test(req.headers?.['accept-encoding']??''),file=compressed?entry.zipped:entry.file;
-   const headers={'Content-Type':types[extname(path)]??'application/octet-stream','Cache-Control':isGame?(extname(path)==='.html'?'no-store':'private, no-cache'):'no-cache',ETag:entry.etag,Vary:isGame?'Cookie, Accept-Encoding':'Accept-Encoding','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':isGame?'SAMEORIGIN':'DENY',...(compressed?{'Content-Encoding':'gzip'}:{}),...(path==='/privacidad.html'?{'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'"}:{}),...(isGame?{'Content-Security-Policy':"default-src 'self' data: blob:; connect-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'"}:{})};
+   const headers={'Content-Type':types[extname(path)]??'application/octet-stream','Cache-Control':isGame?(extname(path)==='.html'?'no-store':'private, no-cache'):'no-cache',ETag:entry.etag,Vary:isGame?'Cookie, Accept-Encoding':'Accept-Encoding','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':isGame||path==='/public/sele-assistant/menu.html'?'SAMEORIGIN':'DENY',...(compressed?{'Content-Encoding':'gzip'}:{}),...(path==='/privacidad.html'?{'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'"}:{}),...(isGame?{'Content-Security-Policy':"default-src 'self' data: blob:; connect-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'"}:{})};
    if(path===perrilandPath)headers['Content-Security-Policy']+='; frame-src https://player.twitch.tv';
    if(path===obsPath||wheelObs){
     headers['X-Frame-Options']='DENY';
