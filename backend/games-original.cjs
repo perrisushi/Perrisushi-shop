@@ -5401,16 +5401,26 @@ async function publicShopOpenInventoryChest(sessionToken, chestOpenId, chestType
       ? (await syncInventoryChestState(sessionResult.nick, inventory)).inventory
       : inventory;
     const logoCatalog = await listLogoCatalog();
-    const knownLogoIds = new Set(logoCatalog.map((entry) => entry.id));
-    const profile = await getProfile(sessionResult.nick);
+    const profileRow = await fetchRow("shop_profiles", { filters: { nick: `eq.${sessionResult.nick}` } });
+    const ownedLogos = Array.isArray(profileRow?.owned_logo_ids) ? profileRow.owned_logo_ids : [];
+    const knownLogoIds = new Set([...logoCatalog.map((entry) => entry.id), ...ownedLogos]);
+    const profile = profileRow ? rowToProfile(sessionResult.nick, profileRow, knownLogoIds) : await getProfile(sessionResult.nick);
     const rewardBundle = isMinigameChest ? buildMinigameChestRewards() : buildPerriChestRewards(profile, logoCatalog);
     const nextInventory = applyInventoryDelta(
       openingInventory,
       mergeInventoryDelta(consumeResult.tracked ? {} : { [chestInventoryKey]: -1 }, getPerriChestInventoryDelta(rewardBundle))
     );
-    const nextProfile = isMinigameChest ? profile : applyPerriChestProfileRewards(profile, rewardBundle, knownLogoIds);
     const savedInventory = await saveInventory(sessionResult.nick, nextInventory);
-    const savedProfile = await saveProfile(sessionResult.nick, nextProfile);
+    let savedProfile = profile;
+    if (rewardBundle.extraReward?.kind === "logo") {
+      // Un UPSERT dispara la protección de altas aun cuando el logo de evento ya estaba en el perfil.
+      const updatedProfiles = await updateRows("shop_profiles", {
+        owned_logo_ids: [...new Set([...ownedLogos, ...profile.ownedLogoIds, rewardBundle.extraReward.logoId])],
+        updated_at: nowIso()
+      }, { nick: `eq.${sessionResult.nick}` });
+      if (updatedProfiles.length !== 1) throw new Error("chest_profile_update_failed");
+      savedProfile = rowToProfile(sessionResult.nick, updatedProfiles[0], knownLogoIds);
+    }
     await touchPublicUser(sessionResult.nick, savedInventory, savedProfile);
     await updateRows("shop_access", {
       last_purchase_at: nowIso(),

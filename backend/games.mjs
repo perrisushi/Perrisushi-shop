@@ -126,6 +126,8 @@ export function createGames({pool,legacy,enabled=false,sourceCompatible=true,mod
     // Un historial parcial no invalida las unidades originales no representadas.
     // Nunca reabrir unidades que sí constan como caducadas/revocadas.
     if(!trackedChest&&(storage.unavailable[body.chestType]??0)>=quantity)throw new BackendError(409,'chest_unavailable');
+    // Keep ownership and selection stable while the chest reads and adds a logo.
+    await client.query('SELECT nick FROM public.shop_profiles WHERE nick=$1 FOR UPDATE',[user.nick]);
    }
    const scoped={...payload};for(const field of ['openId','operationId','chestOpenId'])if(Object.hasOwn(scoped,field))scoped[field]='pw2:inner:'+user.nick+':'+operationId;
    phase='legacy_action';

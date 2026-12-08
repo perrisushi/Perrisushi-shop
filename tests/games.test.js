@@ -135,7 +135,7 @@ test('los recursos originales de los minijuegos conservan sus bytes y mecánicas
  const manifest=JSON.parse(await readFile('games/manifest.json','utf8'));assert.ok(manifest.files.length>300);
  for(const f of manifest.files)assert.equal(createHash('sha256').update(await readFile(f.path)).digest('hex'),f.sha256,f.path);
 });
-test('backend conserva sus reglas salvo el boleto antiguo de Casillas, sustituido por cofre',async()=>{
+test('backend conserva las reglas del motor y los cambios revisados de Casillas, cofres y notificaciones',async()=>{
  const original=(await readFile('backend/games-original.cjs','utf8')).replace(" && !['logo-perriweb1','logo-perrisushi-adm'].includes(logo.id)",'').replace(/\r/g,'').replace("require('./game-transport.cjs').fetch(`${SUPABASE_URL}/rest/v1/${pathname}`","fetch(`${SUPABASE_URL}/rest/v1/${pathname}`").replace('  validateDuelTarget: readDuelTargetTokenPayload,\n','')
  .replaceAll(', notificationRewards = null)',')')
  .replaceAll('persistInventoryRow(normalizedNick, finalSync.inventory, notificationRewards)','persistInventoryRow(normalizedNick, finalSync.inventory)')
@@ -146,7 +146,7 @@ test('backend conserva sus reglas salvo el boleto antiguo de Casillas, sustituid
  .replace(`  const persist = () => upsertRow("shop_inventories", inventoryToRow(normalizedNick, inventory), "nick", { returning: "minimal" });
   if (notificationRewards) await require('./game-transport.cjs').withNotificationRewards(normalizedNick, notificationRewards, persist);
   else await persist();`,`  await upsertRow("shop_inventories", inventoryToRow(normalizedNick, inventory), "nick", { returning: "minimal" });`).trimEnd();
- assert.equal(createHash('sha256').update(original).digest('hex'),'53e8ebac6dadc95ac63115fc536c277b8ca34b1f5867f9313aa11a5aaeef4605');
+ assert.equal(createHash('sha256').update(original).digest('hex'),'f1e1764d8b167de0ba2bad0f321f42be14ac783c011fd7eb5c3d48a69144fba1');
 });
 test('gateway de juegos bloquea admin, identidad inyectada y falta de configuración',async()=>{
  const disabled=createGames();await assert.rejects(disabled.execute({},{action:'adminSetInventory'}),e=>e.status===403);

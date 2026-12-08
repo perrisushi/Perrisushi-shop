@@ -90,6 +90,34 @@ test('cofres originales: normales obtenibles con misma probabilidad y eventos/ad
  const source=await readFile('backend/games-original.cjs','utf8');assert.match(source,/PERRI_CHEST_LOGO_CHANCE = 30/);assert.match(source,/!\['logo-perriweb1','logo-perrisushi-adm'\]\.includes\(logo.id\)/);
 }));
 
+test('ambos Perricofres se abren con un logo histórico de evento y conservan la colección',()=>use(async f=>{
+ await f.db.exec(`UPDATE shop_profiles SET owned_logo_ids='["logo-perriweb1"]',selected_logo_id='logo-perriweb1' WHERE nick='Usuario';`);
+ await f.db.exec(sql);
+ await f.db.exec("INSERT INTO shop_logo_catalog(logo_id,name,asset_path,sort_order,enabled) VALUES('logo-perriweb1','Perriweb 1','local.png',150,true)");
+ await f.db.exec(await readFile('sql/012-inventory-chest-grants.sql','utf8'));
+ await f.db.exec("UPDATE shop_inventories SET perri_cofres=1,perri_cofres_minijuego=1 WHERE nick='Usuario'");
+ process.env.SUPABASE_URL='https://only-local.invalid';process.env.SUPABASE_SERVICE_ROLE_KEY='LOCAL';
+ const {default:legacy}=await import('../backend/games-original.cjs');
+ const games=createGames({pool:f.pool,moderation:f.moderation,legacy,enabled:true});
+ const originalRandom=Math.random;
+ Math.random=()=>0;
+ try{
+  for(const chestType of ['perriCofres','perriCofresMinijuego']){
+   const request={action:'publicShopOpenInventoryChest',chestType,chestOpenId:'server',idempotencyKey:randomUUID()};
+   const result=await games.execute(f.user,request);
+   assert.equal(result.ok,true);
+   assert.ok(result.rewardBundle.rewards.length>=2);
+   if(chestType==='perriCofres')assert.equal(result.rewardBundle.extraReward.kind,'logo');
+   assert.deepEqual(await games.execute(f.user,request),result);
+  }
+ }finally{Math.random=originalRandom}
+ const after=await profile(f);
+ assert.ok(after.owned_logo_ids.includes('logo-perriweb1'));
+ assert.equal(after.selected_logo_id,'logo-perriweb1');
+ assert.deepEqual((await f.db.query("SELECT perri_cofres,perri_cofres_minijuego FROM shop_inventories WHERE nick='Usuario'")).rows,[{perri_cofres:0,perri_cofres_minijuego:0}]);
+ assert.deepEqual((await f.db.query("SELECT status FROM shop_inventory_chests WHERE nick='Usuario' ORDER BY chest_type")).rows,[{status:'opened'},{status:'opened'}]);
+},false));
+
 test('usuarios: composición persistida por lote, sin consultas por usuario ni exposición de colecciones',()=>use(async f=>{
  await funds(f);await buy(f,'marco-logo-planta');await f.community.equip(f.user,{layer:'frame',id:'marco-logo-planta'});const data=await f.community.compositions(f.user,['Usuario','Perrisushi']);assert.equal(data.Usuario.frame,'marco-logo-planta');assert.deepEqual(Object.keys(data.Usuario).sort(),['background','frame','logo']);
 }));
