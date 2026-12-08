@@ -136,7 +136,7 @@ test('backend conserva sus reglas salvo el boleto antiguo de Casillas, sustituid
  .replace(`  const persist = () => upsertRow("shop_inventories", inventoryToRow(normalizedNick, inventory), "nick", { returning: "minimal" });
   if (notificationRewards) await require('./game-transport.cjs').withNotificationRewards(normalizedNick, notificationRewards, persist);
   else await persist();`,`  await upsertRow("shop_inventories", inventoryToRow(normalizedNick, inventory), "nick", { returning: "minimal" });`).trimEnd();
- assert.equal(createHash('sha256').update(original).digest('hex'),'fb7286891256a57c037ee03a90f9da898a8c53bfe04255206ec9848932c08227');
+ assert.equal(createHash('sha256').update(original).digest('hex'),'53e8ebac6dadc95ac63115fc536c277b8ca34b1f5867f9313aa11a5aaeef4605');
 });
 test('gateway de juegos bloquea admin, identidad inyectada y falta de configuración',async()=>{
  const disabled=createGames();await assert.rejects(disabled.execute({},{action:'adminSetInventory'}),e=>e.status===403);
@@ -163,6 +163,14 @@ test('Casillas conserva coste y premio: repetir operación no cobra dos veces',a
   const restored=await createGames({pool:f.pool,legacy,enabled:true}).execute(f.user,{action:'publicShopGetPerriCasillas',idempotencyKey:randomUUID()});
   assert.equal(restored.game.roundId,first.game.roundId);assert.equal(restored.game.cells[0].opened,true);assert.deepEqual(restored.game.cells[0].reward,first.game.cells[0].reward);
   await assert.rejects(f.games.execute(f.user,{...payload,cellIndex:1}),e=>e.code==='operation_conflict');
+  const previousInventory=(await f.db.query("select monedas,perri_cofres_minijuego,bolsa_gemas,bolsa_chatarra,cajita_armas,polvo_gema,perricita from shop_inventories where nick='LocalA'")).rows[0];
+  await f.db.query("update perri_casillas_games set board_version=5 where nick='LocalA'");
+  const fresh=await f.games.execute(f.user,{action:'publicShopGetPerriCasillas',idempotencyKey:randomUUID()});
+  assert.notEqual(fresh.game.roundId,first.game.roundId);
+  assert.equal(fresh.game.cells.length,36);
+  assert.equal(fresh.game.cells.every(cell=>!cell.opened),true);
+  assert.equal(fresh.game.playsRemaining,2);
+  assert.deepEqual((await f.db.query("select monedas,perri_cofres_minijuego,bolsa_gemas,bolsa_chatarra,cajita_armas,polvo_gema,perricita from shop_inventories where nick='LocalA'")).rows[0],previousInventory);
  }finally{await f.db.close()}
 });
 
