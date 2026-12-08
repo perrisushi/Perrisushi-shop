@@ -1,5 +1,6 @@
 /* Bellota: solo la muestra el script al estar en Inicio. */
-.sele-acorn-launcher {position:absolute;z-index:19;top:24%;right:2.7%;width:clamp(54px,7%,86px);padding:0;border:0;background:transparent;filter:drop-shadow(0 6px 6px #0009);touch-action:manipulation}
+.topbar-end {position:relative;overflow:visible}
+.sele-acorn-launcher {position:absolute;z-index:1;top:calc(100% + 42px);right:18.5px;width:72px;padding:0;border:0;background:transparent;filter:drop-shadow(0 6px 6px #0009);touch-action:manipulation}
 .sele-acorn-launcher img {display:block;width:100%;height:auto}
 .sele-acorn-launcher:hover {transform:scale(1.07)}
 .sele-acorn-launcher:focus-visible {outline:3px solid #ffe6aa;outline-offset:3px;border-radius:12px}
@@ -34,11 +35,13 @@
 .sele-advance-cue {position:absolute;z-index:2;right:9%;bottom:32%;display:inline-flex;align-items:center;padding:.22em .5em;border:1px solid #b47537;border-radius:999px;background:#fff2cdef;box-shadow:0 2px 6px #592e1229;color:#6d3616;font:700 clamp(12px,1.3vw,15px) 'Trebuchet MS',Georgia,serif;opacity:0;pointer-events:none;transition:opacity .16s}
 .sele-dialogue-frame.is-complete .sele-advance-cue {opacity:1}
 
-@media(max-width:700px) and (orientation:portrait) {
-  .sele-acorn-launcher {top:clamp(100px,15vw,120px);left:25%;right:auto;width:clamp(54px,10vw,76px)}
+@media(max-width:700px), (max-width:800px) and (orientation:portrait) {
+  /* A la izquierda de notificaciones, centrada a su misma altura. */
+  .sele-acorn-launcher {top:50%;right:calc(100% + 18px);width:56px;transform:translateY(-50%)}
+  .sele-acorn-launcher:hover {transform:translateY(-50%) scale(1.07)}
 }
-@media(min-width:701px) and (max-width:800px) and (orientation:portrait) {
-  html[data-global-scale="true"] .sele-acorn-launcher {top:22%;left:25%;right:auto;width:10%}
+@media(max-width:380px) {
+  .sele-acorn-launcher {right:calc(100% + 10px);width:44px}
 }
 @media(max-width:600px) {
   .sele-popup-layer {padding:8px}

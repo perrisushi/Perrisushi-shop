@@ -44,7 +44,8 @@ launcher.setAttribute('aria-label','Abrir el menú de Sele');
 const acorn = document.createElement('img');
 acorn.alt = '';
 launcher.append(acorn);
-scene.append(launcher);
+// Compartir referencia con los controles de cabecera mantiene la alineación al escalar.
+document.querySelector('.topbar-end').append(launcher);
 const popup = document.createElement('div');
 popup.className = 'sele-popup-layer';
 popup.hidden = true;
