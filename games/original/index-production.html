@@ -7157,7 +7157,7 @@
     const NICK_STORAGE_KEY = STORAGE_KEYS.nick;
     const SESSION_TOKEN_STORAGE_KEY = STORAGE_KEYS.sessionToken;
     const USER_LOGO_STORAGE_KEY = STORAGE_KEYS.selectedLogoMap;
-    const MUSIC_ENABLED_STORAGE_KEY = "perri-shop-music-enabled";
+    const MUSIC_ENABLED_STORAGE_KEY = "perri-shop-music-enabled-v2";
     const INVENTORY_REFRESH_MS = 30000;
     const NOTIFICATION_REFRESH_MS = 5000;
     const CHAT_REFRESH_MS = 5000;
@@ -7572,7 +7572,7 @@
     let activeTab = "randomKeys";
     let selectedGearKey = "";
     let currentLogosTab = "found";
-    let musicEnabled = true;
+    let musicEnabled = false;
 
     async function callApi(payload) {
       if (SHOP_RUNTIME && window.location.protocol === "file:") {
@@ -7626,7 +7626,7 @@
     }
     function loadMusicPreference() {
       const stored = String(window.localStorage.getItem(MUSIC_ENABLED_STORAGE_KEY) || "").trim().toLowerCase();
-      musicEnabled = stored === "off" ? false : true;
+      musicEnabled = stored === "on";
     }
     function persistMusicPreference() {
       window.localStorage.setItem(MUSIC_ENABLED_STORAGE_KEY, musicEnabled ? "on" : "off");
@@ -12051,6 +12051,12 @@
     loadMusicPreference();
     updateMusicButton();
     applyMusicPreference();
+    window.addEventListener("storage", (event) => {
+      if (event.key !== MUSIC_ENABLED_STORAGE_KEY) return;
+      loadMusicPreference();
+      updateMusicButton();
+      applyMusicPreference();
+    });
     updateWebChatCounter();
     renderWebChatMessages();
     updateWebChatComposerState();
