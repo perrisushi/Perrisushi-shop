@@ -11,6 +11,9 @@ import {gameFailure} from '../backend/game-readiness.mjs';
 
 test('diagnóstico de apertura registra solo el código SQL seguro',()=>{
  assert.equal(gameFailure(Object.assign(Error('dato privado'),{code:'23505'})),'23505');
+ assert.equal(gameFailure(Object.assign(Error('perruleta_balance_mismatch'),{code:'P0001'})),'P0001:perruleta_balance_mismatch');
+ assert.equal(gameFailure(Object.assign(Error('dato privado'),{code:'P0001',where:'PL/pgSQL function public.pw2_perruleta_assert_balance() line 21 at RAISE'})),'P0001:function:pw2_perruleta_assert_balance');
+ assert.equal(gameFailure(Object.assign(Error('dato privado'),{code:'P0001'})),'P0001');
  assert.equal(gameFailure(Error('dato privado')),'connection_or_query_failed');
  assert.equal(gameFailure(Error('legacy_inventory_counter_mode')),'legacy_inventory_counter_mode');
 });

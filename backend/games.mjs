@@ -100,9 +100,10 @@ export function createGames({pool,legacy,enabled=false,sourceCompatible=true,mod
   const operationId=body.idempotencyKey.toLowerCase(),recordOperation=!revisionOrRead.has(body.action);
   const payload=Object.fromEntries(actions[body.action].filter(k=>Object.hasOwn(body,k)).map(k=>[k,body[k]]));
   const fingerprint=createHash('sha256').update(JSON.stringify(payload)).digest('hex');
-  let client;
+  let client,phase='connect';
   try{
    client=measuredClient(await timed('poolMs',()=>pool.connect()));
+   phase='transaction';
    await client.query('BEGIN');await client.query("SELECT set_config('lock_timeout','5s',true),set_config('statement_timeout','10s',true)");
    await timed('lockMs',()=>client.query("SELECT pg_advisory_xact_lock(hashtextextended('pw2:shared-games-economy',0))"));
    // Revalidar también antes de devolver un recibo ya registrado, nunca solo al abrir.
@@ -127,7 +128,9 @@ export function createGames({pool,legacy,enabled=false,sourceCompatible=true,mod
     if(!trackedChest&&(storage.unavailable[body.chestType]??0)>=quantity)throw new BackendError(409,'chest_unavailable');
    }
    const scoped={...payload};for(const field of ['openId','operationId','chestOpenId'])if(Object.hasOwn(scoped,field))scoped[field]='pw2:inner:'+user.nick+':'+operationId;
+   phase='legacy_action';
    const raw=await transport.withClient(client,()=>legacy.handleShopAction({...scoped,action:body.action,sessionToken:sessionKey(user.token)}),{shop_sessions:verified.session,shop_access:verified.access,preserveCatalog:openingContainer,counterOnlyChests:openingContainer});
+   phase='post_action';
    const gear=new Set(['espada','espadaLv2','espadaLv3','espadaLegendaria','escudo','escudoMadera','escudoMetal','escudoLegendario','cuchillo','collar','cascoSushi','guantesSushi','pecheraSushi','pantalonesSushi','botasSushi','pinzaReal']);
    const result=JSON.parse(JSON.stringify(raw,(key,value)=>['sessionToken','code_hash','password_hash','token'].includes(key)?undefined:key==='defenderInventory'&&value?Object.fromEntries(Object.entries(value).filter(([field])=>gear.has(field))):value));
    if(!result?.ok){await client.query('ROLLBACK');return result??{ok:false,error:'game_failed'}}
@@ -155,8 +158,8 @@ export function createGames({pool,legacy,enabled=false,sourceCompatible=true,mod
    }
    if(trackedChest){const consumed=await client.query("UPDATE public.shop_inventory_chests SET status='opened',opened_at=now(),updated_at=now() WHERE chest_id=$1 AND nick=$2 AND status='available' RETURNING chest_id",[trackedChest.chest_id,user.nick]);if(consumed.rows.length!==1)throw new BackendError(409,'operation_conflict')}
    if(recordOperation)await client.query('INSERT INTO public.shop_operations(operation_id,nick,action,response,created_at) VALUES($1,$2,$3,$4,now())',[op,user.nick,body.action,JSON.stringify({fingerprint,result})]);
-   await client.query('COMMIT');return result;
-  }catch(error){try{await client?.query('ROLLBACK')}catch{}try{onError(error)}catch{}emit('game_action_failed',{action:body.action,failure:error instanceof BackendError?error.code:gameFailure(error)});if(error instanceof BackendError)throw error;throw new BackendError(503,'games_unavailable')}
+   phase='commit';await client.query('COMMIT');return result;
+  }catch(error){try{await client?.query('ROLLBACK')}catch{}try{onError(error)}catch{}emit('game_action_failed',{action:body.action,phase,failure:error instanceof BackendError?error.code:gameFailure(error)});if(error instanceof BackendError)throw error;throw new BackendError(503,'games_unavailable')}
   finally{client?.release()}
  }};
  return runtime;
