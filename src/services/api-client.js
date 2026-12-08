@@ -164,6 +164,8 @@ export function createApiClient({fetchImpl = globalThis.fetch, base = '/api', no
     getReceipt: id=>request('/shop/receipt',{params:{id}}),
     getGameContext: ()=>request('/games/context'),
     getPerrilandContext: ()=>request('/perriland/context'),
+    getHomeNotices:()=>request('/home-notices',{cacheMs:0}),
+    dismissHomeNotice:id=>request('/home-notices/dismiss',{method:'POST',body:{id}}),
     getNotifications: ({cursor,limit=20,state='unread'}={})=>request(ENDPOINTS.notifications,{params:{cursor,limit:pageLimit(limit),state},cacheMs:0}),
     markNotificationRead: (id)=>request('/notifications/read',{method:'POST',body:{id}}),
     listRandomKeys: ({ticketCursor,claimCursor,limit=20}={})=>request(ENDPOINTS.randomKey,{params:{ticketCursor,claimCursor,limit:pageLimit(limit)},cacheMs:20_000}),

@@ -90,7 +90,7 @@ export function createBackend({repository,economy,games,perriland,perruletas,goo
    const url=new URL(req.url,'http://local');route=url.pathname;
    if(proxySecret&&!equalText(req.headers['x-perriweb-proxy-secret'],proxySecret))fail(403,'proxy_auth_required');
    const forwarded=req.headers['x-perriweb-client-ip'];const clientIP=proxySecret&&typeof forwarded==='string'&&isIP(forwarded)?forwarded:req.socket.remoteAddress??'local';
-   const known=['/api/perruletas/obs','/api/perruletas/admin/state','/api/perruletas/admin/users','/api/perruletas/admin/action','/api/perriland/context','/api/perriland/join',...ADMIN_ROUTES,'/api/store','/api/store/buy','/api/raffles','/api/raffles/register','/api/community','/api/auth/google/config','/api/auth/google/start','/api/auth/google/callback','/api/auth/google/pending','/api/auth/google/register','/api/auth/google/cancel','/api/auth/google/status','/api/session','/api/auth/login','/api/auth/logout','/api/profile','/api/history','/api/users','/api/inventory','/api/inventory/readiness','/api/inventory/open','/api/inventory/open/status','/api/notifications','/api/shop/random-key','/api/shop/raffles','/api/profile/cosmetics','/api/profile/title','/api/profile/avatar','/api/notifications/read','/api/shop/random-key/redeem','/api/shop/raffles/buy','/api/games/action','/api/games/context','/api/shop/receipt'];
+   const known=['/api/perruletas/obs','/api/perruletas/admin/state','/api/perruletas/admin/users','/api/perruletas/admin/action','/api/perriland/context','/api/perriland/join',...ADMIN_ROUTES,'/api/store','/api/store/buy','/api/raffles','/api/raffles/register','/api/community','/api/auth/google/config','/api/auth/google/start','/api/auth/google/callback','/api/auth/google/pending','/api/auth/google/register','/api/auth/google/cancel','/api/auth/google/status','/api/session','/api/auth/login','/api/auth/logout','/api/profile','/api/history','/api/users','/api/inventory','/api/inventory/readiness','/api/inventory/open','/api/inventory/open/status','/api/notifications','/api/home-notices','/api/home-notices/dismiss','/api/shop/random-key','/api/shop/raffles','/api/profile/cosmetics','/api/profile/title','/api/profile/avatar','/api/notifications/read','/api/shop/random-key/redeem','/api/shop/raffles/buy','/api/games/action','/api/games/context','/api/shop/receipt'];
    if(!known.includes(route)){route='unknown';fail(404,'not_found')}
    if(!['GET','POST'].includes(req.method))fail(405,'method_not_allowed');
    if(!reads.take(clientIP))fail(429,'too_many_requests');
@@ -182,7 +182,7 @@ export function createBackend({repository,economy,games,perriland,perruletas,goo
     }});
     detailedTiming=true;send(200,{authenticated:true,nick:row.nick,sessionPersistence:sessionStore},{'Set-Cookie':google?[cookie(token),google.cookie('',true)]:cookie(token),'X-CSRF-Token':csrfFor(token,csrfSecret)});return;
    }
-   if(req.method==='POST'&&!['/api/store/buy','/api/raffles/register','/api/perriland/join','/api/perruletas/admin/action'].includes(route)&&!route.startsWith('/api/admin/')&&!['/api/inventory/open','/api/auth/logout','/api/profile/cosmetics','/api/profile/title','/api/profile/avatar','/api/notifications/read','/api/shop/random-key/redeem','/api/shop/raffles/buy','/api/games/action'].includes(route))fail(405,'method_not_allowed');
+   if(req.method==='POST'&&!['/api/store/buy','/api/raffles/register','/api/perriland/join','/api/perruletas/admin/action'].includes(route)&&!route.startsWith('/api/admin/')&&!['/api/inventory/open','/api/auth/logout','/api/profile/cosmetics','/api/profile/title','/api/profile/avatar','/api/notifications/read','/api/home-notices/dismiss','/api/shop/random-key/redeem','/api/shop/raffles/buy','/api/games/action'].includes(route))fail(405,'method_not_allowed');
    if(req.method==='GET'&&route.startsWith('/api/auth/'))fail(405,'method_not_allowed');
    if(!repository.configured)fail(503,'backend_not_configured');
    if(route==='/api/perruletas/obs'){
@@ -244,6 +244,9 @@ export function createBackend({repository,economy,games,perriland,perruletas,goo
    if(route==='/api/games/context'){if(url.searchParams.size)fail(400,'invalid_request');const [inventory,readiness]=await Promise.all([repository.inventory(user.nick),games?.availability?games.availability(user):Promise.resolve(games?.availableFor?.(user)).then(available=>({available:available===true}))]);send(200,{...readiness,available:inventory!==null&&readiness.available===true,nick:user.nick,sessionToken:'cookie-session',inventory:Object.fromEntries(Object.entries(inventory??{}).filter(([k])=>!['nick','updated_at'].includes(k)).map(([k,v])=>[k.replace(/_([a-z0-9])/g,(_,c)=>c.toUpperCase()),v]))},{'X-CSRF-Token':csrfFor(user.token,csrfSecret)});return}
    // La identidad siempre deriva de la cookie; los parámetros privados ajenos se rechazan.
    for(const field of url.searchParams.keys())if(!(route==='/api/inventory/open/status'?['id','itemId']:route==='/api/shop/receipt'?['id']:route==='/api/shop/random-key'?['limit','ticketCursor','claimCursor']:route==='/api/notifications'?['limit','cursor','state']:route==='/api/profile'?['deferCosmetics']:route==='/api/inventory'?['deferReadiness']:['limit','cursor']).includes(field))fail(400,'invalid_request');
+   if(route==='/api/home-notices'&&req.method==='GET'){
+    send(200,{dismissed:await repository.homeNotices(user.nick)});return;
+   }
    if(route==='/api/inventory/open/status'){
     if(req.method!=='GET')fail(405,'method_not_allowed');if(!games?.containerReceipt)fail(503,'games_not_configured');
     send(200,await games.containerReceipt(user,{itemId:url.searchParams.get('itemId'),idempotencyKey:url.searchParams.get('id')}));return;
@@ -274,6 +277,10 @@ export function createBackend({repository,economy,games,perriland,perruletas,goo
      if(updated?.selected_logo_id!==body.avatarId||!Array.isArray(updated.owned_logo_ids)||!updated.owned_logo_ids.includes(body.avatarId))fail(409,'avatar_not_changed');
      await repository.syncPublicAvatar?.(user.nick,body.avatarId);
      send(200,{ok:true,avatarId:body.avatarId});return;
+    }
+    if(route==='/api/home-notices/dismiss'){
+     if(Object.keys(body).join(',')!=='id'||!['sele-help-v1','perruleta-classic-v1'].includes(body.id))fail(400,'invalid_request');
+     await repository.dismissHomeNotice(user.nick,body.id);send(200,{ok:true});return;
     }
     if(route==='/api/notifications/read'){
      if(Object.keys(body).join(',')!=='id'||typeof body.id!=='string'||! /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(body.id))fail(400,'invalid_request');

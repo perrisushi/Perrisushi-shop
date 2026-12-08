@@ -20,6 +20,18 @@ test('login compatible, cookie privada, sesión propia y cero escrituras remotas
  const state=await request('/session',{cookie:a.cookie});assert.equal(state.data.nick,'Alpha');assert.ok(state.csrf);assert.equal(state.headers.get('cache-control'),'no-store');
  assert.equal((await request('/session',{cookie:'pw2_session=legacy-token'})).data.authenticated,false);
 }));
+test('avisos de Inicio se guardan por cuenta con CSRF',()=>use(async({login,request,repository})=>{
+ const seen=new Map();
+ repository.homeNotices=async nick=>[...(seen.get(nick)??[])];
+ repository.dismissHomeNotice=async(nick,id)=>{const items=seen.get(nick)??new Set();items.add(id);seen.set(nick,items)};
+ const alpha=await login(),beta=await login('Beta','beta-only');
+ assert.deepEqual((await request('/home-notices',{cookie:alpha.cookie})).data,{dismissed:[]});
+ assert.equal((await request('/home-notices/dismiss',{method:'POST',cookie:alpha.cookie,body:{id:'sele-help-v1'}})).status,403);
+ assert.equal((await request('/home-notices/dismiss',{method:'POST',cookie:alpha.cookie,csrf:alpha.csrf,body:{id:'wrong'}})).status,400);
+ assert.equal((await request('/home-notices/dismiss',{method:'POST',cookie:alpha.cookie,csrf:alpha.csrf,body:{id:'sele-help-v1'}})).status,200);
+ assert.deepEqual((await request('/home-notices',{cookie:alpha.cookie})).data,{dismissed:['sele-help-v1']});
+ assert.deepEqual((await request('/home-notices',{cookie:beta.cookie})).data,{dismissed:[]});
+}));
 test('usuario desconocido, desactivado y contraseña incorrecta tienen el mismo error',()=>use(async({login})=>{
  const states=await Promise.all([login('Unknown'),login('Disabled'),login('Alpha','wrong')]);assert.deepEqual(states.map(r=>[r.status,r.data]),Array(3).fill([401,{error:'invalid_credentials'}]));
 }));
