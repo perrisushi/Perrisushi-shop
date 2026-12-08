@@ -35,6 +35,12 @@
 .sele-advance-cue {position:absolute;z-index:2;right:9%;bottom:32%;display:inline-flex;align-items:center;padding:.22em .5em;border:1px solid #b47537;border-radius:999px;background:#fff2cdef;box-shadow:0 2px 6px #592e1229;color:#6d3616;font:700 clamp(12px,1.3vw,15px) 'Trebuchet MS',Georgia,serif;opacity:0;pointer-events:none;transition:opacity .16s}
 .sele-dialogue-frame.is-complete .sele-advance-cue {opacity:1}
 
+/* Solo PC: reducir la composición completa, incluido texto y botones. */
+@media(min-width:801px) {
+  .sele-menu-window {transform:scale(.75)}
+  .sele-dialogue-window {transform:scale(.85)}
+}
+
 @media(max-width:700px), (max-width:800px) and (orientation:portrait) {
   /* A la izquierda de notificaciones, centrada a su misma altura. */
   .sele-acorn-launcher {top:50%;right:calc(100% + 18px);width:56px;transform:translateY(-50%)}
