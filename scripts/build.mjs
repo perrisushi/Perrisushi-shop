@@ -11,6 +11,10 @@ const {readFile}=await import('node:fs/promises');
 files.push('src/services/admin-ui.js','src/admin.css','src/services/cache-policy.js','src/services/startup.js','src/services/perrilogo.js','src/services/perrilogo-catalog.js','src/perrilogo.css');
 for(const name of await readdir(resolve(root,'public/assets/perrilogos'),{recursive:true}))if(/^(fondo-logo|logo|marco-basico)[\\/][\w-]+\.png$/.test(name))files.push('public/assets/perrilogos/'+name.replaceAll('\\','/'));
 files.push('src/game-window.js','src/game-window.css','src/game-presentation.js','src/game-presentation.css');
+files.push('src/sele-assistant.js','src/sele-assistant.css');
+for(const name of ['menu.html','menu.css','style.css','menu.js','embedded.css'])files.push('public/sele-assistant/'+name);
+for(const folder of ['menu','sele','ui'])for(const name of await readdir(resolve(root,'public/sele-assistant/assets',folder)))
+ if(/^[\w-]+\.(?:png|gif)$/.test(name))files.push('public/sele-assistant/assets/'+folder+'/'+name);
 files.push(...JSON.parse(await readFile(resolve(root,'games/manifest.json'),'utf8')).files.map(f=>f.path));
 files.push('games/perruletas/index.html','games/perruletas/admin.css','games/perruletas/admin.js','games/perruletas/web-game.js');
 for(const kind of ['v4','classic']){

@@ -9,6 +9,7 @@ import {createGameWindow,mobileGameView} from './game-window.js';
 import {createApiClient,oauthCallbackPath} from './services/api-client.js';
 import {escapeText,logoId,message,stateNotice,pager,dataState,setPageData,renderUserRows,renderLiveUsers,renderLiveInventory,renderLiveShop,renderLiveRaffles,shopSelection,renderSelectedAchievement,renderProfileAchievements} from './services/live-ui.js';
 import {itemDetails,gameDescriptions} from './services/help-content.js';
+import './sele-assistant.js';
 initializeGlobalScale();
 const api=createApiClient({onSessionExpired:error=>errorState(error??{code:'session_expired'})});
 const adminTools=createAdminTools({api,open:type=>openModal(type),repaint:()=>{if(modalKind?.startsWith('admin:')){const card=overlay.querySelector('.modal-card');if(card){card.innerHTML=adminTools.markup();card.querySelector('.modal-close')?.focus({preventScroll:true})}}},onChange:operation=>{if(operation.action==='control')void refreshCommunity(true);if(operation.action==='notice')void notificationCenter.refresh();else void loadCurrentRoute(normalizeRoute(location.hash))}});

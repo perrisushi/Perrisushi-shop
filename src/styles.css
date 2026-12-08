@@ -479,11 +479,21 @@ body:not([data-access="ready"]) .modal-backdrop {display:none}
 /* Logros del perfil: placas de madera y nombres públicos. */
 .profile-portrait .profile-selected-title {max-width:100%;min-width:0;width:100%;margin:10px 0 0;padding:0;border:0;background:none;box-shadow:none;color:#59351b;text-align:center;font:600 14px/1.45 Georgia,serif;overflow-wrap:anywhere}
 .profile-achievements {margin:16px 0;border-top:1px solid #ad7b4655;padding-top:12px;min-width:0}
+.profile-achievements summary {display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;padding:7px 2px;color:#59331c}
+.profile-achievements summary::-webkit-details-marker {display:none}
+.profile-achievements summary::after {content:'▾';flex:none;font-size:16px;transition:transform .15s ease}
+.profile-achievements[open] summary::after {transform:rotate(180deg)}
+.profile-achievements summary:focus-visible {outline:2px solid #92642e;outline-offset:3px}
+.achievement-heading {font:700 17px/1.3 Georgia,serif}
+.achievement-summary {margin-left:auto;font:12px/1.3 Georgia,serif;text-align:right;overflow-wrap:anywhere}
 .profile-achievements h3 {font:700 17px/1.3 Georgia,serif;color:#59331c;margin:0 0 10px}
-.profile-achievements ul {display:grid;gap:8px;list-style:none;padding:0;margin:0}
+.profile-achievements ul {display:grid;gap:8px;list-style:none;padding:0;margin:8px 0 0;max-height:300px;overflow-y:auto}
 .profile-achievement {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid #ab8555;border-left:3px solid #a38055;border-radius:2px;background:#f1d3a64d;min-width:0}
 .achievement-name {font:700 14px/1.4 Georgia,serif;overflow-wrap:anywhere;min-width:0}
 .achievement-state {flex:none;font:12px/1.3 Georgia,serif;color:#795939}
+.achievement-equip {cursor:pointer;border:1px solid #af8246;border-radius:3px;background:#f8e3bf;padding:5px 8px}
+.achievement-equip:disabled {opacity:.55;cursor:wait}
+.achievement-update {min-height:1em;font:12px/1.3 Georgia,serif;color:#795939}
 .profile-achievement.is-selected {border-color:#92642e;background:linear-gradient(#654026,#41271a);box-shadow:inset 0 0 0 1px #bc92514d;color:#ffe0a2}
 .profile-achievement.is-selected .achievement-state {color:#f2cd8d;border:1px solid #af8246;padding:3px 6px;border-radius:2px}
 .profile-achievements-empty {font-size:14px!important;margin:0!important;color:#795939}
