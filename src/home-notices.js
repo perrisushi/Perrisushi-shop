@@ -23,7 +23,7 @@ export function createHomeNotices({api,stage,scene,siteOverlay}) {
     const next=notices.find(item=>!dismissed.has(item.id));
     if(!next){hide();return}
     if(current?.id===next.id&&!layer.hidden)return;
-    current=next;art.src=asset+'notices/'+next.file;art.alt=next.label;
+    current=next;layer.dataset.notice=next.id;art.src=asset+'notices/'+next.file;art.alt=next.label;
     layer.hidden=false;scene.inert=true;close.focus({preventScroll:true});
   }
   close.addEventListener('click',()=>{
