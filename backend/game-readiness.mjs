@@ -13,7 +13,10 @@ export function gamesEnabled(value,hasDatabase){
  throw Error('PW2_GAMES_ENABLED debe ser true, false o auto');
 }
 export function gameFailure(error){
- if(['28P01','42501','42P01','42703','42883','53300','57P03','57014','55P03','40P01','40001','ECONNREFUSED','ENOTFOUND','ETIMEDOUT','CERT_HAS_EXPIRED','SELF_SIGNED_CERT_IN_CHAIN','DEPTH_ZERO_SELF_SIGNED_CERT','UNABLE_TO_VERIFY_LEAF_SIGNATURE'].includes(error?.code))return error.code;
+ // SQLSTATE identifies the failing constraint/query without logging SQL, values or credentials.
+ if(typeof error?.code==='string'&&/^[0-9A-Z]{5}$/.test(error.code))return error.code;
+ if(['ECONNREFUSED','ENOTFOUND','ETIMEDOUT','ECONNRESET','CERT_HAS_EXPIRED','SELF_SIGNED_CERT_IN_CHAIN','DEPTH_ZERO_SELF_SIGNED_CERT','UNABLE_TO_VERIFY_LEAF_SIGNATURE'].includes(error?.code))return error.code;
+ if(error?.message==='legacy_inventory_counter_mode')return 'legacy_inventory_counter_mode';
  return 'connection_or_query_failed';
 }
 export async function inspectGameStorage(client){

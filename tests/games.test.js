@@ -7,6 +7,13 @@ import {createGames} from '../backend/games.mjs';
 import {sessionKey} from '../backend/security.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 import transport from '../backend/game-transport.cjs';
+import {gameFailure} from '../backend/game-readiness.mjs';
+
+test('diagnóstico de apertura registra solo el código SQL seguro',()=>{
+ assert.equal(gameFailure(Object.assign(Error('dato privado'),{code:'23505'})),'23505');
+ assert.equal(gameFailure(Error('dato privado')),'connection_or_query_failed');
+ assert.equal(gameFailure(Error('legacy_inventory_counter_mode')),'legacy_inventory_counter_mode');
+});
 import {gamesEnabled,inspectGameStorage} from '../backend/game-readiness.mjs';
 import {checkGames} from '../scripts/check-games.mjs';
 process.env.SUPABASE_URL='https://only-local.invalid';process.env.SUPABASE_SERVICE_ROLE_KEY='LOCAL-TEST-NOT-A-CREDENTIAL';
@@ -311,6 +318,18 @@ test('una cuenta sin registro en la Perruleta puede abrir un Perricofre',async()
   assert.equal(result.ok,true,JSON.stringify(result));
   assert.equal((await f.db.query("SELECT count(*)::int n FROM pw2_perruleta_users WHERE nick='LocalA'")).rows[0].n,1);
   assert.equal((await f.db.query("SELECT perri_cofres FROM shop_inventories WHERE nick='LocalA'")).rows[0].perri_cofres,0);
+ }finally{await f.db.close()}
+});
+test('diagnóstico de Tommy consulta vigencia sin modificar inventarios',async()=>{
+ const f=await fixture();try{
+  await f.db.exec('ALTER TABLE shop_inventories ADD COLUMN boleto_sorteo1 integer NOT NULL DEFAULT 0');
+  await f.db.exec(await readFile('sql/007-perruletas.sql','utf8'));
+  await f.db.exec("INSERT INTO shop_players(nick) VALUES('Tommy');INSERT INTO shop_inventories(nick,perri_cofres) VALUES('Tommy',2)");
+  const before=(await f.db.query("SELECT * FROM shop_inventories WHERE nick='Tommy'")).rows[0];
+  const result=await f.db.query(await readFile('sql/014-diagnostico-cofres-tommy-solo-lectura.sql','utf8'));
+  assert.equal(result.rows[0].nick,'Tommy');
+  assert.equal(result.rows[0].perri_cofres,2);
+  assert.deepEqual((await f.db.query("SELECT * FROM shop_inventories WHERE nick='Tommy'")).rows[0],before);
  }finally{await f.db.close()}
 });
 
