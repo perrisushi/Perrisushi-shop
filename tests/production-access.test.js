@@ -29,6 +29,17 @@ test('los recursos originales de juegos necesitan sesión verificada en servidor
  }
 });
 
+test('las dos vistas OBS permiten el halo animado sin abrir la política de otros juegos',async()=>{
+ const serve=serveSite({root:process.cwd()});
+ for(const game of ['classic','v4']){
+  let status,headers;
+  await serve({url:`/games/perruletas/${game}/obs.html`,method:'GET',headers:{}},{writeHead:(s,h)=>{status=s;headers=h},end:()=>{}});
+  assert.equal(status,200);
+  assert.match(headers['Content-Security-Policy'],/img-src 'self' blob:/);
+  assert.match(headers['Content-Security-Policy'],/frame-ancestors 'none'/);
+ }
+});
+
 test('Pages protege también las rutas directas y nunca conserva juegos en caché',async()=>{
  const previous=globalThis.fetch;let authenticated=false,served=0;
  try{

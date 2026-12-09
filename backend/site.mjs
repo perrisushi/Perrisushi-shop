@@ -48,7 +48,9 @@ export function serveSite({root=resolve(import.meta.dirname,'../dist'),authentic
    if(path===perrilandPath)headers['Content-Security-Policy']+='; frame-src https://player.twitch.tv';
    if(path===obsPath||wheelObs){
     headers['X-Frame-Options']='DENY';
-    headers['Content-Security-Policy']="default-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
+    headers['Content-Security-Policy']=wheelObs
+      ? "default-src 'self'; img-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+      : "default-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
    }
    if(extname(path)!=='.html'&&String(req.headers?.['if-none-match']??'').split(/\s*,\s*/).includes(entry.etag)){res.writeHead(304,headers);res.end();return}
    res.writeHead(200,{...headers,'Content-Length':file.length});res.end(req.method==='HEAD'?undefined:file);
