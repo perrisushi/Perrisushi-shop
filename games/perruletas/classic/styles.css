@@ -314,6 +314,15 @@ body:is([data-view="editor"],[data-view="obs"]) .right-column { position: relati
 /* OBS presenta exactamente el menú visual, sin controles operativos. */
 body[data-view="obs"] .panel { background: var(--panel); backdrop-filter: none; }
 body[data-view="obs"] .simple-panel :is(button,input,select) { pointer-events: none; }
+body[data-view="obs"] .right-column { transform: translateY(160px); }
+body[data-view="obs"] .spin-reveal { bottom: calc(100% + 24px); }
+body[data-view="obs"] .spin-reveal .prize-halo { width: 320px; height: 320px; }
+body[data-view="obs"] .spin-reveal.is-victory.is-visible { animation: obs-victory-reveal 6s ease-in-out both; }
+@keyframes obs-victory-reveal {
+  0% { opacity: 0; transform: scale(.9); }
+  14%, 82% { opacity: 1; transform: scale(1.15); }
+  100% { opacity: 0; transform: scale(1); }
+}
 
 /* El marco de Classic conserva visibles los cristales y sus cinco huecos. */
 body:is([data-view="editor"],[data-view="obs"]) .simple-panel {
