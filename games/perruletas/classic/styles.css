@@ -371,7 +371,7 @@ body:is([data-view="editor"],[data-view="obs"]) .simple-panel .gem-cell {
 body:is([data-view="editor"],[data-view="obs"]) .simple-panel .gem-cell.owned { background: transparent; }
 body:is([data-view="editor"],[data-view="obs"]) .simple-panel #collectionCount {
   position: absolute;
-  top: 108px;
+  top: 111px;
   left: 0;
   right: 0;
   font-size: .82rem;
