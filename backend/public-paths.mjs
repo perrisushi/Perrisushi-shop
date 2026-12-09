@@ -1,5 +1,5 @@
 export const publicPattern=/^\/(?:index\.html|privacidad\.html|src\/(?:main|global-scale|routes|game-bridge|game-window|game-presentation|casillas-host|sele-assistant-native|home-notices)\.js|src\/services\/(?:api-client|live-ui|help-content|notifications|admin-ui|cache-policy|startup|perrilogo|perrilogo-catalog)\.js|src\/(?:admin|styles|fixed-layout|global-scale|desktop-layout-fix|preview-pages|game-window|game-presentation|perrilogo|sele-assistant|home-notices)\.css|public\/sele-assistant\/assets\/(?:menu|sele|ui|notices)\/[\w-]+\.(?:png|gif)|public\/assets\/perrilogos\/(?:fondo-logo|logo|marco-basico)\/[\w-]+\.png|public\/assets\/[\w-]+\.(?:webp|mp3|png))$/;
-export const wheelPattern=/^\/games\/perruletas\/(?:index\.html|admin\.(?:css|js)|web-game\.js|(?:v4|classic)\/(?:index\.html|obs\.html|core\.js|styles\.css|assets\/[\w-]+\.(?:png|webp|wav)))$/;
+export const wheelPattern=/^\/games\/perruletas\/(?:index\.html|admin\.(?:css|js)|web-game\.js|assets\/[\w-]+\.webp|(?:v4|classic)\/(?:index\.html|obs\.html|core\.js|styles\.css|assets\/[\w-]+\.(?:png|webp|wav)))$/;
 export function gamePath(path){
  if(path==='/privacidad'||path==='/privacidad/')return '/privacidad.html';
  if(path==='/musica-web.mp3')return '/public/assets/musica-web.mp3';

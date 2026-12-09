@@ -26,6 +26,25 @@ let state = null, selectedUser = '', visualRotation = 0, animationFrame = 0;
 let activeSpinId = '', revealedSpinId = '', csrf = '', busy = false, drawingDirect = 0;
 let clockOffset = 0, lastError = '';
 const duration = 4600;
+const HALO_CYCLE_MS = 2250;
+const haloAsset = fetch(new URL('./assets/perruleta-halo-premio.webp', import.meta.url))
+  .then(response => response.ok ? response.blob() : null).catch(() => null);
+let haloCycleTimer = 0, revealHideTimer = 0, haloObjectUrl = '';
+function stopHalo() {
+  clearTimeout(haloCycleTimer);
+  $('revealHalo').removeAttribute('src');
+  if (haloObjectUrl) URL.revokeObjectURL(haloObjectUrl);
+  haloObjectUrl = '';
+}
+function playHalo(blob, remainingMs) {
+  if (remainingMs <= 0) return;
+  const previousUrl = haloObjectUrl;
+  haloObjectUrl = URL.createObjectURL(blob);
+  $('revealHalo').src = haloObjectUrl;
+  if (previousUrl) URL.revokeObjectURL(previousUrl);
+  if (remainingMs > HALO_CYCLE_MS)
+    haloCycleTimer = setTimeout(() => playHalo(blob, remainingMs - HALO_CYCLE_MS), HALO_CYCLE_MS);
+}
 const spinSound = new Audio('assets/giro-ruleta-suave-v2.wav');
 spinSound.preload = 'auto';
 spinSound.volume = 0.28;
@@ -93,6 +112,8 @@ function imageElement(kind) {
 }
 function reveal(spin) {
   if (!spin?.complete || !spin.prize || revealedSpinId === spin.id) return;
+  clearTimeout(revealHideTimer);
+  stopHalo();
   revealedSpinId = spin.id;
   const reveal=$('spinReveal');
   $('revealUser').textContent=spin.user;
@@ -104,7 +125,15 @@ function reveal(spin) {
   }
   reveal.classList.remove('is-visible');void reveal.offsetWidth;
   reveal.classList.add('is-visible');reveal.setAttribute('aria-hidden','false');
-  setTimeout(()=>{reveal.classList.remove('is-visible');reveal.setAttribute('aria-hidden','true')},game==='classic'&&state.round.winnerUserId===spin.userId?6000:2000);
+  const revealDuration=game==='classic'&&state.round.winnerUserId===spin.userId?6000:2000;
+  const startedAt=performance.now();
+  void haloAsset.then(blob=>{
+    if(blob&&revealedSpinId===spin.id&&reveal.classList.contains('is-visible'))
+      playHalo(blob,revealDuration-(performance.now()-startedAt));
+  });
+  revealHideTimer=setTimeout(()=>{
+    reveal.classList.remove('is-visible');reveal.setAttribute('aria-hidden','true');stopHalo();
+  },revealDuration);
 }
 function currentRecord() {return !selectedUser ? null : state?.records.find(row=>row.user_id===selectedUser) ?? {direct_tickets:0,pc_tickets:0,fragment_ticket:false,spins_remaining:0,classic_gems:{}};}
 function renderEditor() {

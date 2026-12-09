@@ -263,13 +263,15 @@ body:is([data-view="editor"],[data-view="obs"]) .right-column { position: relati
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
+  isolation: isolate;
 }
-.spin-reveal strong { font: 900 3.225rem Georgia, serif; text-shadow: 0 3px 12px rgba(0,0,0,.85); }
+.spin-reveal strong { position: relative; z-index: 1; font: 900 3.225rem Georgia, serif; text-shadow: 0 3px 12px rgba(0,0,0,.85); }
 .spin-reveal img { width: 168px; height: 124.5px; object-fit: contain; filter: drop-shadow(0 7px 8px rgba(0,0,0,.65)); }
-.reveal-prizes { display: flex; align-items: center; justify-content: center; gap: 7px; }
+.spin-reveal .prize-halo { position: absolute; z-index: 0; top: 50%; left: 50%; width: 440px; height: 440px; max-width: none; transform: translate(-50%,-50%); filter: none; pointer-events: none; }
+.reveal-prizes { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 7px; }
 .spin-reveal.is-visible { visibility: visible; animation: prize-reveal 2s ease-in-out both; }
 .spin-reveal.is-victory.is-visible { animation: victory-reveal 6s ease-in-out both; }
-.spin-reveal.is-victory img { width: 76px; height: 90px; animation: gem-shine 1.2s ease-in-out infinite alternate; }
+.spin-reveal.is-victory .reveal-prizes img { width: 76px; height: 90px; animation: gem-shine 1.2s ease-in-out infinite alternate; }
 .collection-card { display: grid; gap: 12px; padding: 14px; border: 1px solid rgba(255,223,145,.16); border-radius: 17px; background: var(--panel-soft); color: var(--gold); text-align: center; }
 .gem-collection { display: flex; justify-content: space-between; gap: 6px; }
 .gem-cell { position: relative; display: grid; place-items: center; width: 72px; height: 70px; border-radius: 12px; background: rgba(0,0,0,.25); opacity: .42; }

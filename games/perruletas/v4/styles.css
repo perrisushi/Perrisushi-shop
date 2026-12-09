@@ -263,9 +263,12 @@ body:is([data-view="editor"],[data-view="obs"]) .right-column { position: relati
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
+  isolation: isolate;
 }
-.spin-reveal strong { font: 900 3.225rem Georgia, serif; text-shadow: 0 3px 12px rgba(0,0,0,.85); }
+.spin-reveal strong { position: relative; z-index: 1; font: 900 3.225rem Georgia, serif; text-shadow: 0 3px 12px rgba(0,0,0,.85); }
 .spin-reveal img { width: 168px; height: 124.5px; object-fit: contain; filter: drop-shadow(0 7px 8px rgba(0,0,0,.65)); }
+.spin-reveal #revealImage { position: relative; z-index: 1; }
+.spin-reveal .prize-halo { position: absolute; z-index: 0; top: 50%; left: 50%; width: 440px; height: 440px; max-width: none; transform: translate(-50%,-50%); filter: none; pointer-events: none; }
 .spin-reveal.is-visible { visibility: visible; animation: prize-reveal 2s ease-in-out both; }
 @keyframes prize-reveal {
   0% { opacity: 0; transform: scale(.78); }
