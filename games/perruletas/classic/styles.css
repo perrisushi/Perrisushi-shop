@@ -314,3 +314,89 @@ body:is([data-view="editor"],[data-view="obs"]) .right-column { position: relati
 /* OBS presenta exactamente el menú visual, sin controles operativos. */
 body[data-view="obs"] .panel { background: var(--panel); backdrop-filter: none; }
 body[data-view="obs"] .simple-panel :is(button,input,select) { pointer-events: none; }
+
+/* El marco de Classic conserva visibles los cristales y sus cinco huecos. */
+body:is([data-view="editor"],[data-view="obs"]) .simple-panel {
+  position: relative;
+  display: block;
+  width: 470px;
+  height: 458px;
+  min-height: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: url("assets/panel-piedra-cristales-sin-rombo.png") center / 100% 100% no-repeat;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+body:is([data-view="editor"],[data-view="obs"]) .simple-panel #userSelect,
+body:is([data-view="editor"],[data-view="obs"]) .simple-panel .new-row {
+  position: absolute;
+  left: 34px;
+  width: 402px;
+  height: 36px;
+}
+body:is([data-view="editor"],[data-view="obs"]) .simple-panel #userSelect { top: 56px; padding: 7px 10px; }
+body:is([data-view="editor"],[data-view="obs"]) .simple-panel .new-row { top: 100px; }
+body:is([data-view="editor"],[data-view="obs"]) .simple-panel .new-row input { min-width: 0; padding: 7px 9px; }
+body:is([data-view="editor"],[data-view="obs"]) .simple-panel .new-row button { padding: 6px 9px; }
+body:is([data-view="editor"],[data-view="obs"]) .simple-panel .collection-card {
+  position: absolute;
+  top: 156px;
+  left: 25px;
+  width: 420px;
+  height: 121px;
+  padding: 0;
+  display: block;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+body:is([data-view="editor"],[data-view="obs"]) .simple-panel .gem-collection {
+  position: absolute;
+  top: 19px;
+  left: 8px;
+  right: 8px;
+  height: 70px;
+  align-items: center;
+}
+body:is([data-view="editor"],[data-view="obs"]) .simple-panel .gem-cell {
+  flex: 0 0 70px;
+  width: 70px;
+  height: 69px;
+  border: 0;
+  background: transparent;
+}
+body:is([data-view="editor"],[data-view="obs"]) .simple-panel .gem-cell.owned { background: transparent; }
+body:is([data-view="editor"],[data-view="obs"]) .simple-panel #collectionCount {
+  position: absolute;
+  top: 108px;
+  left: 0;
+  right: 0;
+  font-size: .82rem;
+}
+body:is([data-view="editor"],[data-view="obs"]) .simple-panel .spin-button {
+  position: absolute;
+  top: 291px;
+  left: 35px;
+  width: 400px;
+  height: 42px;
+  padding: 6px 14px;
+}
+body:is([data-view="editor"],[data-view="obs"]) .simple-panel .history-card {
+  position: absolute;
+  top: 347px;
+  left: 34px;
+  width: 402px;
+  height: 65px;
+  padding: 4px 8px;
+  display: grid;
+  align-content: center;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: center;
+}
+body:is([data-view="editor"],[data-view="obs"]) .simple-panel .history-card h2 { margin: 0 0 3px; }
+body:is([data-view="editor"],[data-view="obs"]) .simple-panel .monthly-prize { max-height: 2.4em; overflow: hidden; font-size: .88rem; line-height: 1.2; }
