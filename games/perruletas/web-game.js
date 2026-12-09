@@ -71,7 +71,7 @@ function draw(angle = visualRotation) {
     ctx.lineWidth = game === 'v4' ? 9 : 8;
     ctx.strokeStyle = game === 'v4' ? '#e7aa3c' : '#d7ad6a'; ctx.stroke();
     const at = slice.center * Math.PI / 180 + turn;
-    const distance = radius * (game === 'v4' ? .59 * (slice.kind === 'coins' ? .85 : 1) : .62);
+    const distance = radius * (game === 'v4' ? .59 * (slice.kind === 'coins' ? .85 : 1) : .60);
     const x = center + Math.cos(at) * distance, y = center + Math.sin(at) * distance;
     const image = art[slice.kind];
     if (image.complete && image.naturalWidth) {
@@ -79,7 +79,7 @@ function draw(angle = visualRotation) {
       if (game === 'v4') {
         const chord = 2 * distance * Math.sin(slice.span * Math.PI / 360);
         max = Math.min(slice.kind === 'ticket' ? 228 : 189, chord * .82);
-      } else max = slice.kind === 'amarilla' ? 207 : 180;
+      } else max = (slice.kind === 'amarilla' ? 207 : 180) * 1.1;
       const scale = Math.min(max / image.naturalWidth,max / image.naturalHeight);
       const width = image.naturalWidth * scale, height = image.naturalHeight * scale;
       ctx.save();ctx.shadowColor = game === 'v4' ? 'rgba(23,8,24,.72)' : 'rgba(20,7,27,.7)';
