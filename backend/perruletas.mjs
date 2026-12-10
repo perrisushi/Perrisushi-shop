@@ -25,7 +25,7 @@ const safeText = (value, limit) => {
 export function createPerruletas({pool, moderation, obsKeys = {}, schemaReady = false} = {}) {
   for (const key of Object.values(obsKeys)) if (key && !/^[a-f0-9]{64}$/.test(key)) throw Error('Las claves OBS de las Perruletas deben tener 64 caracteres hexadecimales');
   const configured = Boolean(pool && schemaReady);
-  async function transaction(user, write, work) {
+  async function transaction(user, write, work, playerAccess = false) {
     if (!configured) fail(503, 'perruletas_unavailable');
     let c;
     try {
@@ -36,7 +36,7 @@ export function createPerruletas({pool, moderation, obsKeys = {}, schemaReady = 
       if (user) {
         const row = (await c.query('SELECT a.is_admin FROM public.shop_sessions s JOIN public.shop_access a ON a.nick=s.nick JOIN public.shop_players p ON p.nick=s.nick WHERE s.token=$1 AND s.nick=$2 AND s.expires_at>now() AND a.active IS TRUE AND p.active IS TRUE', [sessionKey(user.token), user.nick])).rows[0];
         if (!row) fail(401, 'session_expired');
-        if (row.is_admin !== true) fail(403, 'admin_required');
+        if (!playerAccess && row.is_admin !== true) fail(403, 'admin_required');
         await moderation?.enforceWithClient(c, user.nick);
       }
       const result = await work(c);
@@ -65,6 +65,9 @@ export function createPerruletas({pool, moderation, obsKeys = {}, schemaReady = 
   }
   async function syncEligibleUsers(c) {
     await c.query("INSERT INTO public.pw2_perruleta_users(nick) SELECT p.nick FROM public.shop_players p JOIN public.shop_access a ON a.nick=p.nick JOIN public.shop_public_users pu ON pu.nick=p.nick WHERE p.active IS TRUE AND a.active IS TRUE AND NOT EXISTS (SELECT 1 FROM public.pw2_perruleta_users u WHERE u.nick=p.nick) ON CONFLICT(nick) DO NOTHING");
+  }
+  async function syncEligibleUser(c, nick) {
+    await c.query("INSERT INTO public.pw2_perruleta_users(nick) SELECT p.nick FROM public.shop_players p JOIN public.shop_access a ON a.nick=p.nick JOIN public.shop_public_users pu ON pu.nick=p.nick WHERE p.nick=$1 AND p.active IS TRUE AND a.active IS TRUE ON CONFLICT(nick) DO NOTHING", [nick]);
   }
   async function progress(c, roundId, userId, lock = false) {
     await c.query('INSERT INTO public.pw2_perruleta_progress(round_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [roundId, userId]);
@@ -125,6 +128,36 @@ export function createPerruletas({pool, moderation, obsKeys = {}, schemaReady = 
     if (!configured) fail(503, 'perruletas_unavailable');
     if (!GAMES.includes(game) || !obsKeys[game] || typeof key !== 'string' || !equalText(key, obsKeys[game])) fail(403, 'overlay_key_invalid');
     return transaction(null, true, async c => { await settle(c, game); return snapshot(c, game, true); });
+  }
+  async function readPlayer(user) {
+    return transaction(user, false, async c => {
+      const r = await round(c, 'v4');
+      const progress = (await c.query('SELECT p.pc_tickets,p.fragment_ticket,p.fragments_obtained FROM public.pw2_perruleta_progress p JOIN public.pw2_perruleta_users u ON u.id=p.user_id WHERE p.round_id=$1 AND u.nick=$2', [r.id,user.nick])).rows[0];
+      return {active:r.status==='active',purchased:progress?.pc_tickets??0,fragmentTicket:progress?.fragment_ticket??false,fragmentsObtained:progress?.fragments_obtained??0};
+    }, true);
+  }
+  async function redeemForUser(user, body) {
+    if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(key=>key!=='operationId') || !UUID.test(body.operationId??'')) fail(400, 'invalid_request');
+    return transaction(user, true, async c => {
+      const prior=(await c.query("SELECT details FROM public.pw2_perruleta_audit WHERE action='redeem-fragments' AND actor_nick=$1 AND details->>'operationId'=$2 ORDER BY id DESC LIMIT 1", [user.nick,body.operationId])).rows[0];
+      if (prior) return prior.details.result;
+      const r=await round(c,'v4',true);
+      if (r.status!=='active') fail(409,'raffle_state');
+      await syncEligibleUser(c,user.nick);
+      const u=(await c.query('SELECT u.id,u.nick '+eligibleUsers+' AND u.nick=$1',[user.nick])).rows[0];
+      if (!u) fail(403,'account_inactive');
+      const p=await progress(c,r.id,u.id,true);
+      if (p.fragment_ticket || p.direct_tickets+p.pc_tickets+1>7) fail(409,'ticket_limit');
+      const inventory=(await c.query('SELECT mini_sorteo,boleto_sorteo2 FROM public.shop_inventories WHERE nick=$1 FOR UPDATE',[u.nick])).rows[0];
+      if (!inventory) fail(409,'inventory_missing');
+      if (p.fragments_obtained<3 || inventory.mini_sorteo<3) fail(409,'insufficient_tickets');
+      if (inventory.boleto_sorteo2>=4) fail(409,'ticket_limit');
+      await c.query('UPDATE public.shop_inventories SET mini_sorteo=mini_sorteo-3,boleto_sorteo2=boleto_sorteo2+1,updated_at=now() WHERE nick=$1',[u.nick]);
+      await c.query('UPDATE public.pw2_perruleta_progress SET fragment_ticket=true,updated_at=now() WHERE round_id=$1 AND user_id=$2',[r.id,u.id]);
+      const result={ok:true,fragmentTicket:true,tickets:Number(inventory.boleto_sorteo2)+1,fragments:Number(inventory.mini_sorteo)-3};
+      await audit(c,r,user.nick,u.id,'redeem-fragments',{operationId:body.operationId,result});
+      return result;
+    }, true);
   }
   async function searchUsers(user, search) {
     const term = safeText(search ?? '', 100);
@@ -229,5 +262,5 @@ export function createPerruletas({pool, moderation, obsKeys = {}, schemaReady = 
       return result;
     });
   }
-  return {configured,readAdmin,readObs,searchUsers,execute,DURATION_MS};
+  return {configured,readAdmin,readObs,readPlayer,redeemForUser,searchUsers,execute,DURATION_MS};
 }

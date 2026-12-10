@@ -113,6 +113,37 @@ test('tres fragmentos dan un único boleto y la renovación reinicia los tres re
   } finally { await db.close(); }
 });
 
+test('un usuario puede unir sus fragmentos una vez sin permisos de administrador', async () => {
+  const db=new PGlite();
+  try {
+    await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated;
+      CREATE TABLE public.shop_players(nick text PRIMARY KEY,active boolean NOT NULL DEFAULT true);
+      CREATE TABLE public.shop_access(nick text PRIMARY KEY,active boolean NOT NULL DEFAULT true,is_admin boolean NOT NULL DEFAULT false);
+      CREATE TABLE public.shop_public_users(nick text PRIMARY KEY);
+      CREATE TABLE public.shop_sessions(token text PRIMARY KEY,nick text,expires_at timestamptz);
+      CREATE TABLE public.shop_inventories(nick text PRIMARY KEY,boleto_sorteo1 integer NOT NULL DEFAULT 0,boleto_sorteo2 integer NOT NULL DEFAULT 0,mini_sorteo integer NOT NULL DEFAULT 0,updated_at timestamptz NOT NULL DEFAULT now());
+      CREATE TABLE public.shop_operations(nick text,action text);
+      INSERT INTO public.shop_players VALUES ('pepe',true);
+      INSERT INTO public.shop_access(nick) VALUES ('pepe');
+      INSERT INTO public.shop_public_users(nick) VALUES ('pepe');
+      INSERT INTO public.shop_inventories(nick,mini_sorteo) VALUES ('pepe',3);`);
+    const user={nick:'pepe',token:'p'.repeat(43)};
+    await db.query("INSERT INTO public.shop_sessions(token,nick,expires_at) VALUES($1,'pepe',now()+interval '1 day')",[sessionKey(user.token)]);
+    await db.exec(await readFile(new URL('../sql/007-perruletas.sql',import.meta.url),'utf8'));
+    const pool={connect:async()=>({query:(...args)=>db.query(...args),release(){}})};
+    const service=createPerruletas({pool,schemaReady:true});
+    await assert.rejects(service.readAdmin(user,'v4'),error=>error.code==='admin_required');
+    assert.equal((await service.readPlayer(user)).active,true);
+    for(let i=0;i<3;i++)await db.exec("BEGIN; UPDATE public.shop_inventories SET boleto_sorteo2=boleto_sorteo2+1 WHERE nick='pepe'; INSERT INTO public.shop_operations VALUES ('pepe','raffle-buy'); COMMIT;");
+    const operationId=randomUUID();
+    const result=await service.redeemForUser(user,{operationId});
+    assert.deepEqual(result,{ok:true,fragmentTicket:true,tickets:4,fragments:0});
+    assert.deepEqual(await service.redeemForUser(user,{operationId}),result);
+    await assert.rejects(service.redeemForUser(user,{operationId:randomUUID()}),error=>error.code==='ticket_limit');
+    assert.deepEqual((await db.query("SELECT boleto_sorteo2,mini_sorteo FROM public.shop_inventories WHERE nick='pepe'")).rows[0],{boleto_sorteo2:4,mini_sorteo:0});
+  } finally { await db.close(); }
+});
+
 test('OBS refleja el usuario elegido y su progreso sin exponer la lista completa', async () => {
   const db=new PGlite();
   try {

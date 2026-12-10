@@ -173,6 +173,7 @@ export function createApiClient({fetchImpl = globalThis.fetch, base = '/api', no
     redeemRandomKey: (idempotencyKey)=>request('/shop/random-key/redeem',{method:'POST',body:{idempotencyKey}}),
     listRaffles: ()=>request(ENDPOINTS.raffles,{cacheMs:60_000}),
     buyRaffleTicket: ({raffleId,idempotencyKey})=>request('/shop/raffles/buy',{method:'POST',body:{raffleId,idempotencyKey}}),
+    redeemRaffleFragments: operationId=>request('/shop/raffles/redeem-fragments',{method:'POST',body:{operationId}}),
   });
 }
 

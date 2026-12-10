@@ -15,7 +15,7 @@ export function mutationDomains(path,body={}){
  if(['/profile/avatar','/profile/cosmetics','/profile/title'].includes(path))return ['profile','cosmetics','users'];
  if(path==='/store/buy')return [...ECONOMIC_DATA,'store'];
  if(path==='/inventory/open'||path==='/games/action')return ECONOMIC_DATA;
- if(path==='/shop/raffles/buy'||path==='/raffles/register')return [...ECONOMIC_DATA,'raffles'];
+ if(path==='/shop/raffles/buy'||path==='/shop/raffles/redeem-fragments'||path==='/raffles/register')return [...ECONOMIC_DATA,'raffles'];
  if(path==='/admin/execute'){
   if(body.action==='product')return ['store','admin'];
   if(body.action==='notice')return ['notifications','admin'];

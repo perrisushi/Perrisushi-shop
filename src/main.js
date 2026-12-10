@@ -257,7 +257,7 @@ function rafflesView() {return `<section class="content-board raffle-board" aria
  <button type="button" role="tab" id="raffle-room-tab" aria-controls="raffle-room-panel" aria-selected="false" tabindex="-1" data-raffle-tab="room">SALA SORTEO</button>
  </div></header><div class="content-scroll">${renderLiveRaffles()}</div></section>`}
 function selectStoreItem(group,value,focus=false){
- const allowed=group==='tab'?['cosmetics','utility']:['backgrounds','frames'];if(!allowed.includes(value))return;
+ const allowed=group==='tab'?['cosmetics','utility','tickets']:['backgrounds','frames'];if(!allowed.includes(value))return;
  shopSelection[group==='tab'?'tab':'category']=value;
  const root=stage.querySelector('.perri-store');if(!root)return;
  root.querySelectorAll(`[data-store-${group}]`).forEach(button=>{const active=button.dataset[group==='tab'?'storeTab':'storeCategory']===value;button.setAttribute('aria-selected',String(active));button.tabIndex=active?0:-1;if(active&&focus)button.focus({preventScroll:true})});
@@ -381,7 +381,7 @@ function modalMarkup(type) {
   if(type==='game-unavailable')return `<div class="modal-head"><h2 id="modal-title">Minijuegos</h2><button data-action="close-modal" class="modal-close" aria-label="Cerrar">×</button></div><p>El servicio de minijuegos no está disponible. Vuelve a intentarlo más tarde.</p>`;
 
   if(type.startsWith('game:'))return gameMarkup(type.slice(5));
-  if(type==='receipt')return `<div class="modal-head"><h2 id="modal-title">Operación completada</h2><button data-action="close-modal" class="modal-close" aria-label="Cerrar">×</button></div>${economicReceipt?.redeemed?`<p>${escapeText(economicReceipt.redeemed.game)}</p><code>${escapeText(economicReceipt.redeemed.key)}</code>`:`<p>Boletos: ${escapeText(economicReceipt?.tickets)} · PC: ${escapeText(economicReceipt?.pc)}</p>`}`;
+  if(type==='receipt')return `<div class="modal-head"><h2 id="modal-title">Operación completada</h2><button data-action="close-modal" class="modal-close" aria-label="Cerrar">×</button></div>${economicReceipt?.redeemed?`<p>${escapeText(economicReceipt.redeemed.game)}</p><code>${escapeText(economicReceipt.redeemed.key)}</code>`:economicReceipt?.fragmentTicket?`<p>Has unido 3 fragmentos y conseguido 1 boleto extra.</p><p>Fragmentos restantes: ${escapeText(economicReceipt.fragments)}.</p>`:`<p>Boletos: ${escapeText(economicReceipt?.tickets)} · PC: ${escapeText(economicReceipt?.pc)}</p>`}`;
 
   if(type==='notifications'||type==='notification-history'){
     const state=remoteStates[type]??{status:'loading'},unread=type==='notifications';
@@ -628,10 +628,10 @@ async function loadCurrentRoute(route){
  if(route!=='profile'&&dataState[route].status!=='ready')setPageData(route,{status:'loading'});paintStage();
  if(route==='profile')void loadGoogleLink();
  try{
-  const result=route==='profile'?await loadProfileData():route==='users'?await api.listUsers():route==='inventory'?await loadInventoryData():route==='shop'?await Promise.all([api.getStore(),loadProfileData()]):await Promise.all([api.listRaffles(),api.getRaffleEvents()]);
+  const result=route==='profile'?await loadProfileData():route==='users'?await api.listUsers():route==='inventory'?await loadInventoryData():route==='shop'?await Promise.all([api.getStore(),loadProfileData(),api.listRaffles().catch(()=>null)]):await Promise.all([api.listRaffles(),api.getRaffleEvents()]);
   if(sequence!==routeEpoch||generation!==sessionEpoch)return;
   if(route==='profile'){setAuthenticatedProfile({authenticated:true,displayName:session.nick,avatarId:result.profile?.selectedLogoAssetId??result.profile?.selectedLogoId})}
-  else {setPageData(route,{status:'ready',...(route==='shop'?{catalog:result[0],balances:result[1].balances,ownedLogoIds:result[1].profile?.ownedLogoIds??[],cosmetics:profileState.cosmetics}:route==='raffles'?{raffles:result[0],events:result[1]}:result)});}
+  else {setPageData(route,{status:'ready',...(route==='shop'?{catalog:result[0],balances:result[1].balances,raffles:result[2],ownedLogoIds:result[1].profile?.ownedLogoIds??[],cosmetics:profileState.cosmetics}:route==='raffles'?{raffles:result[0],events:result[1]}:result)});}
  }catch(error){if(sequence!==routeEpoch||generation!==sessionEpoch)return;if(error.code==='session_changed')return;const state=errorState(error);if(route==='profile'){if(profileState.status!=='ready')profileState=state}else if(session&&dataState[route].status!=='ready')setPageData(route,state);syncIdentity()}
  if(sequence===routeEpoch&&generation===sessionEpoch)paintStage();
 }
@@ -708,9 +708,9 @@ async function runEconomicOperation(kind,button){
  const storageKey='pw2:pending:'+session.nick+':'+kind;let saved;try{saved=sessionStorage.getItem(storageKey)}catch{}
  const generation=sessionEpoch,operation=economicOperations.get(kind)??{id:/^[a-f0-9-]{36}$/i.test(saved??'')?saved:crypto.randomUUID()};try{sessionStorage.setItem(storageKey,operation.id)}catch{}operation.busy=true;economicOperations.set(kind,operation);button.disabled=true;
  try{
-  const result=await (kind==='redeem'?api.redeemRandomKey(operation.id):api.buyRaffleTicket({raffleId:'boletoSorteo2',idempotencyKey:operation.id}));
-  if(generation!==sessionEpoch)return;economicOperations.delete(kind);try{sessionStorage.removeItem(storageKey)}catch{}economicReceipt=result;await loadCurrentRoute(kind==='redeem'?'shop':'raffles');openModal('receipt');
- }catch(error){if(generation===sessionEpoch){operation.busy=false;if(error.code==='operation_conflict'){try{const receipt=await api.getReceipt(operation.id);if(generation!==sessionEpoch)return;if(receipt.kind===(kind==='redeem'?'random-redeem':'raffle-buy')){economicReceipt=receipt;economicOperations.delete(kind);try{sessionStorage.removeItem(storageKey)}catch{}await loadCurrentRoute(kind==='redeem'?'shop':'raffles');openModal('receipt');return}}catch{}button.textContent='Revisa la operación anterior en el historial antes de continuar.';button.disabled=true;return}if(['invalid_request','insufficient_balance','invalid_balance','ticket_limit','no_stock','no_active_ticket','account_inactive','inventory_missing','operation_disabled'].includes(error.code)){economicOperations.delete(kind);try{sessionStorage.removeItem(storageKey)}catch{}}errorState(error);button.textContent=message({error:error.code})+' Pulsa para reintentar.';button.disabled=false}}
+  const result=await (kind==='redeem'?api.redeemRandomKey(operation.id):kind==='fragments'?api.redeemRaffleFragments(operation.id):api.buyRaffleTicket({raffleId:'boletoSorteo2',idempotencyKey:operation.id}));
+  if(generation!==sessionEpoch)return;economicOperations.delete(kind);try{sessionStorage.removeItem(storageKey)}catch{}economicReceipt=result;await loadCurrentRoute(normalizeRoute(location.hash));openModal('receipt');
+ }catch(error){if(generation===sessionEpoch){operation.busy=false;if(error.code==='operation_conflict'&&kind!=='fragments'){try{const receipt=await api.getReceipt(operation.id);if(generation!==sessionEpoch)return;if(receipt.kind===(kind==='redeem'?'random-redeem':'raffle-buy')){economicReceipt=receipt;economicOperations.delete(kind);try{sessionStorage.removeItem(storageKey)}catch{}await loadCurrentRoute(normalizeRoute(location.hash));openModal('receipt');return}}catch{}button.textContent='Revisa la operación anterior en el historial antes de continuar.';button.disabled=true;return}if(['invalid_request','insufficient_balance','invalid_balance','ticket_limit','no_stock','no_active_ticket','account_inactive','inventory_missing','operation_disabled','insufficient_fragments'].includes(error.code)){economicOperations.delete(kind);try{sessionStorage.removeItem(storageKey)}catch{}}errorState(error);button.textContent=message({error:error.code})+' Pulsa para reintentar.';button.disabled=false}}
 }
 async function launchOriginalGame(name){
  if(!session){openModal('auth');return}if(openingGame)return;openingGame=true;const generation=sessionEpoch,attempt=++gameLaunchEpoch,immersive=mobileGameView(),button=stage.querySelector(`[data-game="${name}"]`);if(button){button.disabled=true;button.setAttribute('aria-busy','true')}
