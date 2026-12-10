@@ -446,8 +446,10 @@ body:not([data-access="ready"]) .modal-backdrop {display:none}
 .raffles-tickets article h3 {font-size:16px!important}
 .raffles-tickets article strong {display:block;margin-top:12px;font-size:26px;color:#68401f}
 .raffles-purchase {padding-top:18px;border-top:2px double #ad7d4b}
-.raffles-purchase-main {display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-.raffles-purchase-ticket {display:block;width:clamp(110px,22%,180px);height:auto;object-fit:contain;flex:none}
+.raffles-purchase-main {display:flex;flex-direction:column;align-items:center;gap:8px;width:max-content;max-width:100%}
+.raffles-purchase-main h2 {margin:0!important;text-align:center}
+.raffles-purchase-main p {margin:0!important;text-align:center}
+.raffles-purchase-ticket {display:block;width:clamp(110px,22vw,180px);max-width:100%;height:auto;object-fit:contain}
 .raffles-purchase button {min-height:44px}
 
 /* Sorteos: una ventana, dos pestañas sobre su borde superior. */
