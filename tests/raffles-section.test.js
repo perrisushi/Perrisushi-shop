@@ -13,7 +13,7 @@ test('La compra y la fusión aparecen solo en Sorteo con tres fragmentos',()=>{
  assert.match(raffles,/data-economy="buy"/);assert.match(raffles,/data-economy="fragments"/);assert.match(raffles,/3500 PC/);assert.match(raffles,/Máximo 3 por cuenta/);assert.doesNotMatch(raffles,/OWN-KEY|data-economy="redeem"|Boleto de Sorteo 1|Participa en/);
  assert.equal(normalizeRoute('#raffles'),'raffles');
  setPageData('raffles',{status:'ready',raffles:{tickets:{boleto_sorteo2:2,mini_sorteo:2},policy:{price:3500,max:3},operationsEnabled:true,fragmentExchange:{active:true,available:true,purchased:2,fragmentTicket:false,fragmentsObtained:2}}});assert.doesNotMatch(renderLiveRaffles(),/data-economy="fragments"/);
- setPageData('raffles',{status:'ready',raffles:{tickets:{boleto_sorteo2:2},operationsEnabled:false}});assert.doesNotMatch(renderLiveRaffles(),/data-economy="buy"/);assert.match(renderLiveRaffles(),/No hay venta de boletos disponible/);
+ setPageData('raffles',{status:'ready',raffles:{tickets:{boleto_sorteo2:2},operationsEnabled:false}});assert.match(renderLiveRaffles(),/data-economy="buy" disabled/);assert.match(renderLiveRaffles(),/Compra no disponible ahora/);
 });
 test('Sorteo: PNG original sin modificaciones y servido como imagen',async()=>{
  const png=await readFile('public/assets/boton-sorteo.png');

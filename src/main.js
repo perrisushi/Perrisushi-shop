@@ -294,6 +294,7 @@ function render() {
 
 function navigate(route) {
   const safe = normalizeRoute('#'+route);
+  if(safe==='raffles')selectedRaffleTab='buy';
   if (location.hash === '#' + safe) render();
   else location.hash = safe;
 }
