@@ -439,15 +439,8 @@ body:not([data-access="ready"]) .modal-backdrop {display:none}
  .home-menu .home-links .art-menu-button {height:100%;width:auto;max-width:100%;max-height:100%;aspect-ratio:1048/350}
  .home-menu .home-links .art-menu-button img {width:100%;height:100%;max-height:none;object-fit:contain}
 }
-.raffles-summary {display:flex;align-items:center;gap:14px;margin-bottom:16px}
-.raffles-summary > img {width:60px;height:60px;object-fit:contain;flex:none}
-.raffles-tickets {display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0 22px}
-.raffles-tickets article {padding:16px;border:1px solid #aa7946;border-radius:9px;background:#fff1cf65;box-shadow:inset 0 0 0 2px #f6d9a660}
-.raffles-tickets article h3 {font-size:16px!important}
-.raffles-tickets article strong {display:block;margin-top:12px;font-size:26px;color:#68401f}
 .raffles-purchase {padding-top:18px;border-top:2px double #ad7d4b}
 .raffles-purchase-main {display:flex;flex-direction:column;align-items:center;gap:8px;width:max-content;max-width:100%}
-.raffles-purchase-main h2 {margin:0!important;text-align:center}
 .raffles-purchase-main p {margin:0!important;text-align:center}
 .raffles-purchase-ticket {display:block;width:clamp(110px,22vw,180px);max-width:100%;height:auto;object-fit:contain}
 .raffles-purchase button {min-height:44px}
@@ -463,9 +456,6 @@ body:not([data-access="ready"]) .modal-backdrop {display:none}
 .raffle-board .content-scroll {background:#e5be8b;padding:24px!important}
 .raffle-board [data-raffle-panel][hidden] {display:none}
 .raffle-board .pw04-raffles {min-height:100%}
-.raffle-board .raffles-summary {margin-bottom:12px}
-.raffle-board .raffles-tickets article {border-radius:2px;box-shadow:none;background:#edcfa245}
-.raffle-board .raffles-tickets {grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}
 @media(max-width:700px) {
  .raffle-board .content-header {flex-wrap:wrap;gap:6px;padding:8px 10px 0;min-height:96px}
  .raffle-board .content-header h1 {font-size:24px}
@@ -611,11 +601,6 @@ body:not([data-access="ready"]) .modal-backdrop {display:none}
  html:not([data-global-scale="true"]) .raffle-tabs button {width:100%;min-width:0;min-height:44px;padding:8px 6px;font-size:13px;white-space:normal}
  html:not([data-global-scale="true"]) .raffle-board .content-scroll {padding:14px!important}
  html:not([data-global-scale="true"]) .raffle-board .pw04-raffles {min-height:0}
- html:not([data-global-scale="true"]) .raffle-board .raffles-summary {margin-bottom:10px}
- html:not([data-global-scale="true"]) .raffle-board .raffles-tickets {grid-template-columns:minmax(0,1fr);gap:8px;margin:0 0 22px}
- html:not([data-global-scale="true"]) .raffle-board .raffles-tickets article {display:flex;align-items:center;justify-content:space-between;min-height:56px;gap:12px;padding:12px}
- html:not([data-global-scale="true"]) .raffle-board .raffles-tickets article h3 {font-size:18px!important;margin:0;min-width:0;overflow-wrap:anywhere}
- html:not([data-global-scale="true"]) .raffle-board .raffles-tickets article strong {font-size:21px;flex:none;margin:0}
  html:not([data-global-scale="true"]) .raffle-board .raffles-purchase {padding-top:0;margin-top:22px}
  html:not([data-global-scale="true"]) .raffle-board .pw04-raffles h2 {font-size:22px!important;margin:0 0 9px!important}
  html:not([data-global-scale="true"]) .raffle-board .pw04-raffles p {font-size:15px!important;line-height:1.4!important;overflow-wrap:anywhere}

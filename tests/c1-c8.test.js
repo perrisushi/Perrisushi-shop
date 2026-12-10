@@ -22,7 +22,7 @@ test('C1-C8 conserva los bloques y elimina solo los rótulos señalados',async()
  for(const text of ['MI INVENTARIO','Mis objetos','Selecciona un objeto','pw04-item-info'])assert.ok(!inventory.includes(text));
  assert.ok(inventory.includes('data-live-item="pechera_sushi"'));assert.ok(inventory.includes('>4</span>'));
  assert.ok(!shop.includes('TIENDA DE PERRISUSHI'));assert.ok(!shop.includes('<h2>Tienda'));assert.ok(!shop.includes('Se muestran el estado'));
- assert.match(raffles,/Boleto de Sorteo 2/);assert.match(raffles,/<strong>2<\/strong>/);assert.ok(!raffles.includes('Boleto de Sorteo 1'));assert.ok(!raffles.includes('MiniSorteo'));assert.ok(raffles.includes('Comprar boleto'));assert.ok(!shop.includes('Comprar boleto'));
+ assert.match(raffles,/objeto-perriboleto\.png/);assert.doesNotMatch(raffles,/Tus boletos|Boleto de Sorteo 2|No tienes boletos de sorteo/);assert.ok(raffles.includes('Comprar boleto'));assert.ok(!shop.includes('Comprar boleto'));
 });
 
 test('descripciones verificadas no se inventan para objetos desconocidos',async()=>{
