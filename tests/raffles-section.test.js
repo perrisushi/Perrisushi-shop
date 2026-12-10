@@ -2,19 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {renderLiveShop,renderLiveRaffles,setPageData,shopSelection} from '../src/services/live-ui.js';
+import {renderLiveShop,renderLiveRaffles,setPageData} from '../src/services/live-ui.js';
 import {normalizeRoute} from '../src/routes.js';
 import {serveSite} from '../backend/site.mjs';
-test('Tienda permite comprar boletos y unir fragmentos; Sorteos conserva sus compras',()=>{
- shopSelection.tab='tickets';
- setPageData('shop',{status:'ready',balances:{pc:7000},raffles:{tickets:{boleto_sorteo1:0,boleto_sorteo2:2,mini_sorteo:3},policy:{price:3500,max:3},operationsEnabled:true,fragmentExchange:{active:true,available:true,purchased:2,fragmentTicket:false,fragmentsObtained:3}},randomKey:{inventoryRandomKey:2,tickets:{items:[{status:'active',expires_at:'2026-12-01'}]},claims:{items:[{game:'Juego',key:'OWN-KEY'}]},operationsEnabled:true}});
- setPageData('raffles',{status:'ready',raffles:{tickets:{boleto_sorteo1:0,boleto_sorteo2:2,mini_sorteo:1},policy:{price:3500,max:3},operationsEnabled:true}});
+test('La compra y la fusión aparecen solo en Sorteo con tres fragmentos',()=>{
+ setPageData('shop',{status:'ready',randomKey:{inventoryRandomKey:2,tickets:{items:[{status:'active',expires_at:'2026-12-01'}]},claims:{items:[{game:'Juego',key:'OWN-KEY'}]},operationsEnabled:true}});
+ setPageData('raffles',{status:'ready',raffles:{tickets:{boleto_sorteo1:0,boleto_sorteo2:2,mini_sorteo:3},policy:{price:3500,max:3},operationsEnabled:true,fragmentExchange:{active:true,available:true,purchased:2,fragmentTicket:false,fragmentsObtained:3}}});
  const shop=renderLiveShop(),raffles=renderLiveRaffles();
- assert.doesNotMatch(shop,/Random Key|OWN-KEY|data-economy="redeem"/);assert.match(shop,/data-economy="buy"/);assert.match(shop,/data-economy="fragments"/);
- assert.match(raffles,/data-economy="buy"/);assert.match(raffles,/3500/);assert.match(raffles,/Máximo 3/);assert.match(raffles,/Boleto de Sorteo 2/);assert.doesNotMatch(raffles,/OWN-KEY|data-economy="redeem"|Boleto de Sorteo 1/);
+ assert.doesNotMatch(shop,/Random Key|OWN-KEY|data-economy="redeem"|data-economy="buy"|data-economy="fragments"|store-tab-tickets/);
+ assert.match(raffles,/data-economy="buy"/);assert.match(raffles,/data-economy="fragments"/);assert.match(raffles,/3500 PC/);assert.match(raffles,/Máximo 3 por cuenta/);assert.doesNotMatch(raffles,/OWN-KEY|data-economy="redeem"|Boleto de Sorteo 1|Participa en/);
  assert.equal(normalizeRoute('#raffles'),'raffles');
+ setPageData('raffles',{status:'ready',raffles:{tickets:{boleto_sorteo2:2,mini_sorteo:2},policy:{price:3500,max:3},operationsEnabled:true,fragmentExchange:{active:true,available:true,purchased:2,fragmentTicket:false,fragmentsObtained:2}}});assert.doesNotMatch(renderLiveRaffles(),/data-economy="fragments"/);
  setPageData('raffles',{status:'ready',raffles:{tickets:{boleto_sorteo2:2},operationsEnabled:false}});assert.doesNotMatch(renderLiveRaffles(),/data-economy="buy"/);assert.match(renderLiveRaffles(),/No hay venta de boletos disponible/);
- shopSelection.tab='cosmetics';
 });
 test('Sorteo: PNG original sin modificaciones y servido como imagen',async()=>{
  const png=await readFile('public/assets/boton-sorteo.png');

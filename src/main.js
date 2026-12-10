@@ -257,7 +257,7 @@ function rafflesView() {return `<section class="content-board raffle-board" aria
  <button type="button" role="tab" id="raffle-room-tab" aria-controls="raffle-room-panel" aria-selected="false" tabindex="-1" data-raffle-tab="room">SALA SORTEO</button>
  </div></header><div class="content-scroll">${renderLiveRaffles()}</div></section>`}
 function selectStoreItem(group,value,focus=false){
- const allowed=group==='tab'?['cosmetics','utility','tickets']:['backgrounds','frames'];if(!allowed.includes(value))return;
+ const allowed=group==='tab'?['cosmetics','utility']:['backgrounds','frames'];if(!allowed.includes(value))return;
  shopSelection[group==='tab'?'tab':'category']=value;
  const root=stage.querySelector('.perri-store');if(!root)return;
  root.querySelectorAll(`[data-store-${group}]`).forEach(button=>{const active=button.dataset[group==='tab'?'storeTab':'storeCategory']===value;button.setAttribute('aria-selected',String(active));button.tabIndex=active?0:-1;if(active&&focus)button.focus({preventScroll:true})});
@@ -628,10 +628,10 @@ async function loadCurrentRoute(route){
  if(route!=='profile'&&dataState[route].status!=='ready')setPageData(route,{status:'loading'});paintStage();
  if(route==='profile')void loadGoogleLink();
  try{
-  const result=route==='profile'?await loadProfileData():route==='users'?await api.listUsers():route==='inventory'?await loadInventoryData():route==='shop'?await Promise.all([api.getStore(),loadProfileData(),api.listRaffles().catch(()=>null)]):await Promise.all([api.listRaffles(),api.getRaffleEvents()]);
+  const result=route==='profile'?await loadProfileData():route==='users'?await api.listUsers():route==='inventory'?await loadInventoryData():route==='shop'?await Promise.all([api.getStore(),loadProfileData()]):await Promise.all([api.listRaffles(),api.getRaffleEvents()]);
   if(sequence!==routeEpoch||generation!==sessionEpoch)return;
   if(route==='profile'){setAuthenticatedProfile({authenticated:true,displayName:session.nick,avatarId:result.profile?.selectedLogoAssetId??result.profile?.selectedLogoId})}
-  else {setPageData(route,{status:'ready',...(route==='shop'?{catalog:result[0],balances:result[1].balances,raffles:result[2],ownedLogoIds:result[1].profile?.ownedLogoIds??[],cosmetics:profileState.cosmetics}:route==='raffles'?{raffles:result[0],events:result[1]}:result)});}
+  else {setPageData(route,{status:'ready',...(route==='shop'?{catalog:result[0],balances:result[1].balances,ownedLogoIds:result[1].profile?.ownedLogoIds??[],cosmetics:profileState.cosmetics}:route==='raffles'?{raffles:result[0],events:result[1]}:result)});}
  }catch(error){if(sequence!==routeEpoch||generation!==sessionEpoch)return;if(error.code==='session_changed')return;const state=errorState(error);if(route==='profile'){if(profileState.status!=='ready')profileState=state}else if(session&&dataState[route].status!=='ready')setPageData(route,state);syncIdentity()}
  if(sequence===routeEpoch&&generation===sessionEpoch)paintStage();
 }
