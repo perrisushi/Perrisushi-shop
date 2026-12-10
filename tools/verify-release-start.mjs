@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 const pkg=JSON.parse(await readFile('package.json','utf8'));
 assert.equal(pkg.scripts.start,'node backend/server.mjs');
 // Mismo ejecutable que npm start, hijo aislado y puerto de prueba, sin credenciales reales.
-const child=spawn(process.execPath,['backend/server.mjs'],{env:{...process.env,PORT:'4186',NODE_ENV:'development',SUPABASE_URL:'',SUPABASE_SERVICE_ROLE_KEY:'',DATABASE_URL:'',PW2_GAMES_ENABLED:'false',PW2_ECONOMY_ENABLED:'false',SESSION_STORE:'memory',ALLOW_SUPABASE_SESSION_WRITES:'false',PUBLIC_ORIGIN:'http://127.0.0.1:4186',PERRIWEB_PROXY_SECRET:''},stdio:['ignore','pipe','pipe'],windowsHide:true});
+const child=spawn(process.execPath,['backend/server.mjs'],{env:{...process.env,PORT:'4186',NODE_ENV:'development',SUPABASE_URL:'',SUPABASE_SERVICE_ROLE_KEY:'',DATABASE_URL:'',PW2_GAMES_ENABLED:'false',SESSION_STORE:'memory',ALLOW_SUPABASE_SESSION_WRITES:'false',PUBLIC_ORIGIN:'http://127.0.0.1:4186',PERRIWEB_PROXY_SECRET:''},stdio:['ignore','pipe','pipe'],windowsHide:true});
 let ready=false;
 try{
  await Promise.race([new Promise((resolve,reject)=>{child.stdout.on('data',()=>{ready=true;resolve()});child.once('error',reject);child.once('exit',()=>{if(!ready)reject(Error('Server did not start'))})}),new Promise((_,reject)=>{const timer=setTimeout(()=>reject(Error('Start timeout')),10000);timer.unref()})]);

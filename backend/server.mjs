@@ -36,7 +36,9 @@ const extended=process.env.PW2_ADMIN_EXTENDED_ENABLED==='true'||schemaInstalled;
 if(extended&&!schemaInstalled)throw Error('Revisar y aplicar manualmente 004-administracion-ampliada.sql antes de activar la ampliación');
 let wheelSchemaReady=false;
 try{wheelSchemaReady=Boolean(gamePool&&(await gamePool.query("SELECT EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='pw2_perruleta_rounds' AND column_name='selected_user_id') AS ready")).rows[0]?.ready)}catch{}
-economy=createEconomy({url:process.env.SUPABASE_URL,key:process.env.SUPABASE_SERVICE_ROLE_KEY,enabled:process.env.PW2_ECONOMY_ENABLED==='true'&&wheelSchemaReady,rafflePrice:Number(process.env.PW2_RAFFLE_PRICE),raffleMax:4,displayMax:3});
+// Venta autorizada: 3500 PC por boleto y un máximo de tres compras por cuenta.
+// El RPC transaccional y el esquema de la perruleta deben estar verificados.
+economy=createEconomy({url:process.env.SUPABASE_URL,key:process.env.SUPABASE_SERVICE_ROLE_KEY,enabled:wheelSchemaReady,rafflePrice:3500,raffleMax:4,displayMax:3});
 if(extended&&(sources.projectMatch==='different'||sources.keyProjectMatch==='different'))throw Error('Administración ampliada requiere conexiones del mismo proyecto');
 const cosmeticsEnabled=await installedCosmetics(gamePool);
 if(process.env.PW2_COSMETICS_ENABLED==='true'&&!cosmeticsEnabled)throw Error('Aplicar manualmente 005-perrilogos-capas.sql antes de activar Perrilogos');

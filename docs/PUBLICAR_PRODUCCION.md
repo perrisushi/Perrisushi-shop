@@ -32,9 +32,7 @@ Mantener `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` que ya tiene el servicio. 
 | DATABASE_URL | Cadena PostgreSQL privada de la misma base, con TLS, obtenida manualmente por el propietario. Puede ser el pooler compatible con transacciones. Solo se utiliza en el backend. |
 | DATABASE_SSL_CA | Certificado CA PEM descargado desde Database Settings → SSL Configuration del proyecto Supabase. Necesario si aparece SELF_SIGNED_CERT_IN_CHAIN. Acepta el PEM completo multilínea o con saltos escritos como `\n`. No es la contraseña ni la URL de conexión. |
 | PW2_GAMES_ENABLED | Ausente o `auto`: utiliza DATABASE_URL existente. `true`: solicita habilitación explícita. `false`: desactiva los juegos; si todavía tiene ese valor, cambiarlo manualmente a `auto` o `true`. |
-| PW2_ECONOMY_ENABLED | `false` inicialmente; `true` después de instalar el SQL y completar la comprobación real del propietario. |
-| PW2_RAFFLE_PRICE | Precio vigente confirmado por el propietario; el código antiguo indicaba 3500 PC, no se presupone que siga vigente. |
-| PW2_RAFFLE_MAX | Máximo vigente confirmado; el código antiguo indicaba 3. |
+| Compra de boletos | 3500 PC por boleto, máximo 3 compras por cuenta y sorteo. Solo se habilita si están disponibles el esquema de Perruleta y el RPC transaccional de economía. |
 
 La nueva variable DATABASE_URL es necesaria para mantener una única transacción durante las acciones originales de los juegos. Una secuencia de peticiones REST independientes no ofrece esa garantía. No usar una URL de otra base ni desactivar la comprobación TLS para hacer que conecte. La URL puede contener contraseña: debe existir únicamente en las variables privadas del backend.
 
