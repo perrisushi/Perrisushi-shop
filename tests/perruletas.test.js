@@ -81,6 +81,7 @@ test('tres fragmentos dan un único boleto y la renovación reinicia los tres re
       CREATE ROLE anon; CREATE ROLE authenticated;
       CREATE TABLE public.shop_players(nick text PRIMARY KEY,active boolean NOT NULL DEFAULT true);
       CREATE TABLE public.shop_access(nick text PRIMARY KEY,active boolean NOT NULL DEFAULT true,is_admin boolean NOT NULL DEFAULT false);
+      CREATE TABLE public.shop_public_users(nick text PRIMARY KEY);
       CREATE TABLE public.shop_sessions(token text PRIMARY KEY,nick text,expires_at timestamptz);
       CREATE TABLE public.shop_inventories(nick text PRIMARY KEY,
         boleto_sorteo1 integer NOT NULL DEFAULT 0,
@@ -90,6 +91,7 @@ test('tres fragmentos dan un único boleto y la renovación reinicia los tres re
       CREATE TABLE public.shop_operations(nick text,action text);
       INSERT INTO public.shop_players(nick) VALUES ('admin'),('pepe');
       INSERT INTO public.shop_access(nick,is_admin) VALUES ('admin',true),('pepe',false);
+      INSERT INTO public.shop_public_users(nick) VALUES ('admin'),('pepe');
       INSERT INTO public.shop_inventories(nick,mini_sorteo) VALUES ('admin',0),('pepe',3);
     `);
     const admin={nick:'admin',token:'x'.repeat(43)};
@@ -117,11 +119,13 @@ test('OBS refleja el usuario elegido y su progreso sin exponer la lista completa
     await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated;
       CREATE TABLE public.shop_players(nick text PRIMARY KEY,active boolean NOT NULL DEFAULT true);
       CREATE TABLE public.shop_access(nick text PRIMARY KEY,active boolean NOT NULL DEFAULT true,is_admin boolean NOT NULL DEFAULT false);
+      CREATE TABLE public.shop_public_users(nick text PRIMARY KEY);
       CREATE TABLE public.shop_sessions(token text PRIMARY KEY,nick text,expires_at timestamptz);
       CREATE TABLE public.shop_inventories(nick text PRIMARY KEY,boleto_sorteo1 integer NOT NULL DEFAULT 0,boleto_sorteo2 integer NOT NULL DEFAULT 0,mini_sorteo integer NOT NULL DEFAULT 0,updated_at timestamptz NOT NULL DEFAULT now());
       CREATE TABLE public.shop_operations(nick text,action text);
       INSERT INTO public.shop_players VALUES ('admin',true),('pepe',true);
       INSERT INTO public.shop_access(nick,is_admin) VALUES ('admin',true),('pepe',false);
+      INSERT INTO public.shop_public_users(nick) VALUES ('admin'),('pepe');
       INSERT INTO public.shop_inventories(nick) VALUES ('admin'),('pepe');`);
     const admin={nick:'admin',token:'x'.repeat(43)},key='a'.repeat(64);
     await db.query("INSERT INTO public.shop_sessions(token,nick,expires_at) VALUES($1,'admin',now()+interval '1 day')",[sessionKey(admin.token)]);
@@ -139,5 +143,36 @@ test('OBS refleja el usuario elegido y su progreso sin exponer la lista completa
     assert.equal((await service.readObs('v4',key)).selectedUser,null);
     await service.execute(admin,{game:'classic',action:'selectUser',operationId:randomUUID(),userId:null});
     assert.equal((await service.readObs('classic',key)).selectedUser,null);
+  } finally { await db.close(); }
+});
+
+test('Classic incorpora cuentas activas ausentes y oculta jugadores sin acceso web', async () => {
+  const db=new PGlite();
+  try {
+    await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated;
+      CREATE TABLE public.shop_players(nick text PRIMARY KEY,active boolean NOT NULL DEFAULT true);
+      CREATE TABLE public.shop_access(nick text PRIMARY KEY,active boolean NOT NULL DEFAULT true,is_admin boolean NOT NULL DEFAULT false);
+      CREATE TABLE public.shop_public_users(nick text PRIMARY KEY);
+      CREATE TABLE public.shop_sessions(token text PRIMARY KEY,nick text,expires_at timestamptz);
+      CREATE TABLE public.shop_inventories(nick text PRIMARY KEY,boleto_sorteo1 integer NOT NULL DEFAULT 0,boleto_sorteo2 integer NOT NULL DEFAULT 0,mini_sorteo integer NOT NULL DEFAULT 0,updated_at timestamptz NOT NULL DEFAULT now());
+      CREATE TABLE public.shop_operations(nick text,action text);
+      INSERT INTO public.shop_players(nick,active) VALUES ('admin',true),('Soul',true),('ghost',true),('disabled',false),('incomplete',true);
+      INSERT INTO public.shop_access(nick,active,is_admin) VALUES ('admin',true,true),('Soul',true,false),('ghost',false,false),('disabled',true,false),('incomplete',true,false);
+      INSERT INTO public.shop_public_users(nick) VALUES ('admin'),('Soul'),('ghost'),('disabled');
+      INSERT INTO public.shop_inventories(nick) VALUES ('admin'),('Soul'),('ghost'),('disabled'),('incomplete');`);
+    const admin={nick:'admin',token:'x'.repeat(43)};
+    await db.query("INSERT INTO public.shop_sessions(token,nick,expires_at) VALUES($1,'admin',now()+interval '1 day')",[sessionKey(admin.token)]);
+    await db.exec(await readFile(new URL('../sql/007-perruletas.sql',import.meta.url),'utf8'));
+    await db.exec(await readFile(new URL('../sql/008-perruletas-obs-seleccion.sql',import.meta.url),'utf8'));
+    await db.exec("DELETE FROM public.pw2_perruleta_progress WHERE user_id=(SELECT id FROM public.pw2_perruleta_users WHERE nick='Soul'); DELETE FROM public.pw2_perruleta_users WHERE nick='Soul'");
+    const pool={connect:async()=>({query:(...args)=>db.query(...args),release(){}})};
+    const service=createPerruletas({pool,schemaReady:true});
+    const state=await service.readAdmin(admin,'classic');
+    assert.deepEqual(state.users.map(row=>row.nick),['admin','Soul']);
+    const soul=state.users.find(row=>row.nick==='Soul');
+    assert.deepEqual((await service.searchUsers(admin,'soul')).items,[soul]);
+    const selected=await service.execute(admin,{game:'classic',action:'selectUser',operationId:randomUUID(),userId:soul.id});
+    assert.equal(selected.selectedUserId,soul.id);
+    assert.deepEqual((await service.readAdmin(admin,'classic')).selectedUser,soul);
   } finally { await db.close(); }
 });

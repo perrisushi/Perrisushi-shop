@@ -10,6 +10,7 @@ const fail = (status, code) => { throw new BackendError(status, code); };
 const GAMES = ['v4', 'classic'];
 const DURATION_MS = 4600;
 const MAX_INT = 2147483647;
+const eligibleUsers = 'FROM public.pw2_perruleta_users u JOIN public.shop_players p ON p.nick=u.nick JOIN public.shop_access a ON a.nick=u.nick JOIN public.shop_public_users pu ON pu.nick=u.nick WHERE p.active IS TRUE AND a.active IS TRUE';
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const count = value => {
   if (!Number.isSafeInteger(value) || value < 0 || value > MAX_INT) fail(400, 'invalid_request');
@@ -58,9 +59,12 @@ export function createPerruletas({pool, moderation, obsKeys = {}, schemaReady = 
   }
   async function player(c, id) {
     if (!UUID.test(id ?? '')) fail(400, 'invalid_request');
-    const row = (await c.query('SELECT u.id,u.nick FROM public.pw2_perruleta_users u JOIN public.shop_players p ON p.nick=u.nick JOIN public.shop_access a ON a.nick=u.nick WHERE u.id=$1 AND p.active IS TRUE AND a.active IS TRUE', [id])).rows[0];
+    const row = (await c.query('SELECT u.id,u.nick ' + eligibleUsers + ' AND u.id=$1', [id])).rows[0];
     if (!row) fail(404, 'not_found');
     return row;
+  }
+  async function syncEligibleUsers(c) {
+    await c.query("INSERT INTO public.pw2_perruleta_users(nick) SELECT p.nick FROM public.shop_players p JOIN public.shop_access a ON a.nick=p.nick JOIN public.shop_public_users pu ON pu.nick=p.nick WHERE p.active IS TRUE AND a.active IS TRUE AND NOT EXISTS (SELECT 1 FROM public.pw2_perruleta_users u WHERE u.nick=p.nick) ON CONFLICT(nick) DO NOTHING");
   }
   async function progress(c, roundId, userId, lock = false) {
     await c.query('INSERT INTO public.pw2_perruleta_progress(round_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [roundId, userId]);
@@ -104,9 +108,10 @@ export function createPerruletas({pool, moderation, obsKeys = {}, schemaReady = 
 
   async function snapshot(c, game, overlay = false) {
     const r = await round(c, game);
-    const users = overlay ? [] : (await c.query('SELECT u.id,u.nick FROM public.pw2_perruleta_users u JOIN public.shop_players p ON p.nick=u.nick ORDER BY lower(u.nick)')).rows;
+    if (!overlay) await syncEligibleUsers(c);
+    const users = overlay ? [] : (await c.query('SELECT u.id,u.nick ' + eligibleUsers + ' ORDER BY lower(u.nick)')).rows;
     const records = overlay ? [] : (await c.query('SELECT user_id,direct_tickets,pc_tickets,fragment_ticket,fragments_obtained,spins_remaining,classic_gems,won_at FROM public.pw2_perruleta_progress WHERE round_id=$1', [r.id])).rows;
-    const selected = r.selected_user_id ? (await c.query('SELECT u.id,u.nick,p.direct_tickets,p.pc_tickets,p.fragment_ticket,p.fragments_obtained,p.spins_remaining,p.classic_gems,p.won_at FROM public.pw2_perruleta_users u LEFT JOIN public.pw2_perruleta_progress p ON p.user_id=u.id AND p.round_id=$1 WHERE u.id=$2', [r.id,r.selected_user_id])).rows[0] : null;
+    const selected = r.selected_user_id ? (await c.query('SELECT u.id,u.nick,g.direct_tickets,g.pc_tickets,g.fragment_ticket,g.fragments_obtained,g.spins_remaining,g.classic_gems,g.won_at FROM (SELECT u.id,u.nick ' + eligibleUsers + ') u LEFT JOIN public.pw2_perruleta_progress g ON g.user_id=u.id AND g.round_id=$1 WHERE u.id=$2', [r.id,r.selected_user_id])).rows[0] : null;
     const pending = (await c.query('SELECT s.id,s.user_id,u.nick,s.start_rotation,s.final_rotation,s.direct_before,s.started_at,s.awarded_at,s.prize_kind FROM public.pw2_perruleta_spins s JOIN public.pw2_perruleta_users u ON u.id=s.user_id WHERE s.round_id=$1 ORDER BY s.started_at DESC LIMIT 1', [r.id])).rows[0];
       const safeSpin = pending ? {id:pending.id,userId:pending.user_id,user:pending.nick,startRotation:pending.start_rotation,finalRotation:pending.final_rotation,directBefore:pending.direct_before,startedAt:pending.started_at,complete:Boolean(pending.awarded_at),...(pending.awarded_at?{prize:pending.prize_kind}:{})} : null;
     return {game,round:{id:r.id,number:r.number,title:r.title,prize:r.prize,rotation:r.wheel_rotation,displayDirect:r.display_direct,status:r.status,winnerUserId:r.winner_user_id},selectedUser:selected?{id:selected.id,nick:selected.nick}:null,selectedRecord:selected?{user_id:selected.id,direct_tickets:selected.direct_tickets??0,pc_tickets:selected.pc_tickets??0,fragment_ticket:selected.fragment_ticket??false,fragments_obtained:selected.fragments_obtained??0,spins_remaining:selected.spins_remaining??0,classic_gems:selected.classic_gems??{},won_at:selected.won_at}:null,users,records,spin:safeSpin,serverTime:new Date().toISOString()};
@@ -123,7 +128,7 @@ export function createPerruletas({pool, moderation, obsKeys = {}, schemaReady = 
   }
   async function searchUsers(user, search) {
     const term = safeText(search ?? '', 100);
-    return transaction(user, false, async c => ({items:(await c.query("SELECT u.id,u.nick FROM public.pw2_perruleta_users u JOIN public.shop_players p ON p.nick=u.nick WHERE strpos(lower(u.nick),lower($1))>0 AND p.active IS TRUE ORDER BY lower(u.nick) LIMIT 30", [term])).rows}));
+    return transaction(user, true, async c => { await syncEligibleUsers(c); return {items:(await c.query('SELECT u.id,u.nick ' + eligibleUsers + ' AND strpos(lower(u.nick),lower($1))>0 ORDER BY lower(u.nick) LIMIT 30', [term])).rows}; });
   }
   async function execute(user, body) {
     if (!body || typeof body !== 'object' || Array.isArray(body) || !GAMES.includes(body.game) || !UUID.test(body.operationId ?? '')) fail(400, 'invalid_request');
