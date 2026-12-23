@@ -15,8 +15,25 @@ export function stateNotice(state){return `<p role="status">${escapeText(message
 export function pager(next,kind){return next?`<button type="button" class="textured-button" data-live-next="${kind}" data-cursor="${escapeText(next)}">Cargar más</button>`:''}
 export const dataState={users:{status:'signedOut'},inventory:{status:'signedOut'},shop:{status:'signedOut'},raffles:{status:'signedOut'}};
 export function setPageData(kind,state){dataState[kind]=state}
-export const renderUserRows=items=>(items??[]).map(u=>`<div class="pw04-user-row" role="row"><div class="pw04-user-name" role="cell">${renderPerrilogo(u.perrilogo??{logo:u.logoId},'user-perrilogo')}<strong>${escapeText(u.nick)}</strong></div><div class="pw04-user-points" role="cell">${escapeText(u.pc??'—')} <small>PC</small></div><div class="pw04-user-achievements" role="cell"${achievementName(u.selectedTitleId)?'':' hidden'}>${escapeText(achievementName(u.selectedTitleId))}</div></div>`).join('');
-export function renderLiveUsers(){const s=dataState.users;return `<section class="pw04-users pw04-panel"><div class="pw04-intro"><div><h2>Usuarios registrados</h2></div></div>${s.status!=='ready'?stateNotice(s):`<div class="pw04-user-table" role="table" aria-label="Usuarios públicos"><div class="pw04-user-head" role="row"><span role="columnheader">Usuario</span><span role="columnheader">PC</span><span role="columnheader">Logros</span></div><div class="pw04-user-rows" tabindex="0" role="rowgroup" aria-label="Lista desplazable">${renderUserRows(s.items)}</div></div>${!s.items?.length?stateNotice({status:'empty'}):''}${pager(s.nextCursor,'users')}`}</section>`}
+const rosterNumber=new Intl.NumberFormat('es-ES',{useGrouping:'always'});
+export const renderUserRows=items=>(items??[]).map(u=>{
+ const title=achievementName(u.selectedTitleId),isNumeric=typeof u.pc==='number'&&Number.isFinite(u.pc);
+ const points=isNumeric?rosterNumber.format(u.pc):u.pc??'—';
+ return `<div class="pw04-user-row${title?' has-user-title':''}" role="row">
+  <div class="pw04-user-name" role="cell">${renderPerrilogo(u.perrilogo??{logo:u.logoId},'user-perrilogo')}<strong>${escapeText(u.nick)}</strong></div>
+  <div class="pw04-user-achievements" role="cell"${title?'':' hidden'}>${title?`<span class="user-title">${escapeText(title)}</span>`: ''}</div>
+  <div class="pw04-user-points" role="cell">${escapeText(points)}</div>
+ </div>`;
+}).join('');
+export function renderLiveUsers(){
+ const s=dataState.users;
+ const body=s.status!=='ready'?stateNotice(s):!s.items?.length?'<p role="status">No hay usuarios para mostrar.</p>':'';
+ return `<section class="pw04-users pw04-panel">${body?`<div class="user-roster-notice">${body}</div>`:`
+  <div class="pw04-user-table" role="table" aria-label="Usuarios registrados">
+   <div class="pw04-user-head" role="row"><span role="columnheader">Usuario</span><span class="user-title-heading" role="columnheader">Logro</span><span role="columnheader">PerriCoins</span></div>
+   <div class="pw04-user-rows" role="rowgroup">${renderUserRows(s.items)}</div>
+  </div>${s.nextCursor?`<div class="user-roster-more">${pager(s.nextCursor,'users')}</div>`:''}`}</section>`;
+}
 const inventoryNumber=new Intl.NumberFormat('es-ES',{useGrouping:'always'});
 const inventoryAmount=value=>typeof value==='number'?inventoryNumber.format(value):value??'—';
 export function renderLiveInventory(){

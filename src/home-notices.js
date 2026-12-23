@@ -1,8 +1,10 @@
-const notices = [
+export const homeNoticeCatalog = Object.freeze([
   {id:'sele-help-v1',file:'sele-ayuda-gif.gif',label:'Sele te puede ayudar ahora'},
   {id:'perruleta-classic-v1',file:'perruleta-classic-gif.gif',label:'Perruleta Classic de vuelta en Twitch'},
   {id:'google-login-v1',file:'sele-noticia-google.gif',label:'Inicia sesión con Google desde Perfil'}
-];
+].map(Object.freeze));
+const notices=homeNoticeCatalog;
+export const homeNoticeArt = file => asset+'notices/'+file;
 const asset='./public/sele-assistant/assets/';
 
 export function createHomeNotices({api,stage,scene,siteOverlay}) {
@@ -24,7 +26,7 @@ export function createHomeNotices({api,stage,scene,siteOverlay}) {
     const next=notices.find(item=>!dismissed.has(item.id));
     if(!next){hide();return}
     if(current?.id===next.id&&!layer.hidden)return;
-    current=next;layer.dataset.notice=next.id;art.src=asset+'notices/'+next.file;art.alt=next.label;
+    current=next;layer.dataset.notice=next.id;art.src=homeNoticeArt(next.file);art.alt=next.label;
     layer.hidden=false;scene.inert=true;close.focus({preventScroll:true});
   }
   close.addEventListener('click',()=>{

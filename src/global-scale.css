@@ -420,3 +420,87 @@ html[data-global-scale="true"] #design-viewport .games-catalog .game-art img {tr
  #design-viewport .games-catalog .game-enter-mark {width:16px;height:16px}
  #design-viewport .games-catalog .perriland-name {font-size:16px}
 }
+
+/* Usuarios: una lista legible dentro del marco de taberna. */
+html[data-global-scale="true"] #design-viewport .interior-layout .content-board:has(.pw04-users) {
+ --rpg-panel-width:840px;
+ --rpg-panel-ratio:1.27;
+}
+#design-viewport .pw04-users {padding:0;min-width:0;background:transparent;border:0;box-shadow:none}
+#design-viewport .pw04-users .pw04-user-table {
+ --roster-cols:minmax(0,1.14fr) minmax(0,.92fr) minmax(98px,.46fr);
+ margin:0;border:1px solid #986d43;border-radius:10px;background:#d6ad7a;
+ box-shadow:0 2px 6px #4b2d222b;overflow:clip;
+}
+#design-viewport .pw04-users :is(.pw04-user-head,.pw04-user-row) {
+ grid-template-columns:var(--roster-cols);gap:14px;padding:8px 14px;
+}
+#design-viewport .pw04-users .pw04-user-head {
+ position:sticky;top:0;z-index:2;min-height:44px;
+ background:linear-gradient(155deg,#573726,#352117);box-shadow:inset 0 1px #e0ad6c55;
+ color:#f8dfb6;font:700 12px/1.2 system-ui,sans-serif;letter-spacing:.045em;text-transform:none;
+}
+#design-viewport .pw04-users .pw04-user-head > :last-child {display:block;text-align:right}
+#design-viewport .pw04-users .pw04-user-rows {
+ max-height:none;overflow:visible;
+}
+#design-viewport .pw04-users .pw04-user-row {
+ min-height:56px;background:#f3d9b0;border-bottom-color:#b18a5e72;color:#342116;
+}
+#design-viewport .pw04-users .pw04-user-row:nth-child(even) {background:#ecd0a4}
+#design-viewport .pw04-users .pw04-user-name {gap:12px}
+#design-viewport .pw04-users .user-perrilogo {width:44px;height:44px;flex:none}
+#design-viewport .pw04-users .pw04-user-name strong {font:700 15px/1.24 system-ui,sans-serif;overflow-wrap:anywhere}
+#design-viewport .pw04-users .pw04-user-points {
+ grid-column:3;justify-self:end;max-width:100%;text-align:right;padding:4px 8px;border-radius:6px;border:1px solid #ad794e65;
+ background:#fff0d37a;color:#402716;font:750 14px/1.25 system-ui,sans-serif;font-variant-numeric:tabular-nums;
+ white-space:normal;overflow-wrap:anywhere;
+}
+#design-viewport .pw04-users .pw04-user-achievements {padding:0;color:#563c23;font:650 12px/1.28 system-ui,sans-serif}
+#design-viewport .pw04-users .user-title {
+ display:inline-block;max-width:100%;padding:4px 8px;border-radius:5px;border:1px solid #9a6b4278;
+ background:#d3a76e45;overflow-wrap:anywhere;
+}
+#design-viewport .pw04-users .pw04-user-row:not(.has-user-title)::after {content:"—" / "";grid-area:1/2;color:#815b36;font-size:12px}
+#design-viewport .user-roster-notice {border:1px dashed #946b42;border-radius:9px;padding:16px;text-align:center;background:#f8e3bc77;color:#553622}
+#design-viewport .user-roster-notice p {margin:0}
+#design-viewport .user-roster-more {display:flex;justify-content:center;margin:14px 0 2px}
+#design-viewport .user-roster-more:empty {display:none}
+#design-viewport .user-roster-more button {min-width:156px;min-height:40px;margin:0}
+@media (max-width:700px) {
+ #design-viewport .pw04-users .pw04-user-table {--roster-cols:minmax(0,1fr) minmax(72px,auto)}
+ #design-viewport .pw04-users :is(.pw04-user-head,.pw04-user-row) {padding:8px 10px;column-gap:8px;row-gap:2px}
+ #design-viewport .pw04-users .pw04-user-head {min-height:36px}
+ #design-viewport .pw04-users .pw04-user-head .user-title-heading {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ #design-viewport .pw04-users .pw04-user-row {grid-template-columns:36px minmax(0,1fr) minmax(65px,auto);min-height:53px}
+ #design-viewport .pw04-users .pw04-user-name {display:contents}
+ #design-viewport .pw04-users .user-perrilogo {width:36px;height:36px;grid-area:1/1/span 2;align-self:center}
+ #design-viewport .pw04-users .pw04-user-name strong {grid-area:1/2;font-size:13px}
+ #design-viewport .pw04-users .pw04-user-points {grid-area:1/3/span 2;font-size:13px;padding:4px 6px}
+ #design-viewport .pw04-users .pw04-user-achievements {grid-area:2/2;min-width:0}
+ #design-viewport .pw04-users .pw04-user-row:not(.has-user-title)::after {display:none}
+ #design-viewport .pw04-users .pw04-user-row:not(.has-user-title) .pw04-user-name strong {grid-row:1/span 2}
+ #design-viewport .pw04-users .user-title {padding:2px 5px;font-size:10px}
+}
+
+/* Tienda de escritorio: el tablero, el saldo y las pestañas no se desplazan. */
+html[data-global-scale="true"] #design-viewport .interior-layout .content-board > .content-scroll:has(> .perri-store) {
+ display:flex;min-height:0;overflow:clip;
+}
+html[data-global-scale="true"] #design-viewport .perri-store,
+html[data-global-scale="true"] #design-viewport .perri-store > .store-panel:not([hidden]) {
+ display:flex;flex-direction:column;min-height:0;min-width:0;
+}
+html[data-global-scale="true"] #design-viewport .perri-store > .store-panel:not([hidden]) {
+ flex:1 1 0;overflow:clip;
+}
+html[data-global-scale="true"] #design-viewport .perri-store :is(.store-wallet,.store-tabs,.store-categories),
+html[data-global-scale="true"] #design-viewport .perri-store > [role="status"] {
+ flex:none;
+}
+html[data-global-scale="true"] #design-viewport .perri-store #store-panel-cosmetics [data-store-items]:not([hidden]),
+html[data-global-scale="true"] #design-viewport .perri-store #store-panel-utility:not([hidden]) {
+ flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;
+ scrollbar-gutter:stable;scrollbar-color:#956a42 #ead0a7;
+ scrollbar-width:thin;padding-inline-end:5px;padding-block-end:5px;
+}

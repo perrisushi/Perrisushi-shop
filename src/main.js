@@ -11,6 +11,7 @@ import {escapeText,logoId,message,stateNotice,pager,dataState,setPageData,render
 import {itemDetails,gameDescriptions} from './services/help-content.js';
 import './sele-assistant-native.js';
 import {createHomeNotices} from './home-notices.js';
+import {renderNews} from './news.js';
 initializeGlobalScale();
 const api=createApiClient({onSessionExpired:error=>errorState(error??{code:'session_expired'})});
 const homeNotices=createHomeNotices({api,stage:document.querySelector('#contenido'),scene:document.querySelector('#app'),siteOverlay:document.querySelector('#overlay-layer')});
@@ -112,13 +113,14 @@ function homeView() {
         ${imageButton('menu-boton-tienda','shop','Tienda','png')}
         ${imageButton('menu-boton-sorteo','raffles','Sorteo','png')}
       </div>
+      <button class="news-entry textured-button" type="button" data-route="news">Noticias</button>
   </section>`;
 }
 
-function shellView(route, content) {
-  return `<section class="content-board" aria-label="${routeTitles[route]}">
+function shellView(route, content, {back='home',backLabel='Volver al inicio',boardClass=''}={}) {
+  return `<section class="content-board ${boardClass}" aria-label="${routeTitles[route]}">
     <header class="content-header">
-      <button type="button" class="back-button" data-route="home" aria-label="Volver al inicio"><img src="${ASSETS}boton-atras.webp" alt="" /></button>
+      <button type="button" class="back-button" data-route="${back}" aria-label="${backLabel}"><img src="${ASSETS}boton-atras.webp" alt="" /></button>
       <div><h1>${routeTitles[route]}</h1></div>${adminTools.entry(route)}
     </header>
     <div class="content-scroll">${content}</div>
@@ -251,13 +253,18 @@ function selectRaffleTab(value,focus=false){
  board.querySelectorAll('[data-raffle-panel]').forEach(panel=>panel.hidden=panel.dataset.rafflePanel!==value);
 }
 
-const views = {home:homeView,profile:profileView,users:usersView,inventory:inventoryView,games:gamesView,shop:shopView,raffles:rafflesView};
+function newsView(){
+ const {content,detail}=renderNews(location.hash,communityState.announcement);
+ return shellView('news',content,{boardClass:'news-board',...(detail?{back:'news',backLabel:'Volver a Noticias'}:{})});
+}
+const views = {news:newsView,home:homeView,profile:profileView,users:usersView,inventory:inventoryView,games:gamesView,shop:shopView,raffles:rafflesView};
 
 function closeMenu() {
   sessionOptions.hidden = true;
   menuToggle.setAttribute('aria-expanded','false');
 }
 
+let lastNewsId=null;
 function render() {
   if(!session){homeNotices.setUser(null);stage.replaceChildren();if(sessionState.status!=='loading')showLogin();return}
   document.body.dataset.access='ready';
@@ -268,7 +275,11 @@ function render() {
   document.title = `${routeTitles[route]} | Perrisushi World`;
   closeMenu();
   stage.scrollTop = 0;
-  stage.focus({preventScroll:true});
+  const title=stage.querySelector('.news-article h2');
+  const returning=route==='news'&&lastNewsId&&!title
+    ? [...stage.querySelectorAll('[data-news-id]')].find(link=>link.dataset.newsId===lastNewsId) : null;
+  (title??returning??stage).focus({preventScroll:!returning});
+  lastNewsId=title?.dataset.newsTitle??null;
   void loadCurrentRoute(route);
   homeNotices.setUser(session.nick);
 }
@@ -823,7 +834,11 @@ document.addEventListener('submit',event=>{
 async function refreshCommunity(force=false){
  if(!session||document.visibilityState!=='visible'||!force&&Date.now()-communityLastCheck<30000)return;
  communityLastCheck=Date.now();const generation=sessionEpoch;
- try{const fresh=await api.getCommunity({force});if(generation!==sessionEpoch)return;const changed=fresh.announcement!==communityState.announcement;communityState=fresh;if(changed&&normalizeRoute(location.hash)==='home')paintStage()}catch{}
+ try{const fresh=await api.getCommunity({force});if(generation!==sessionEpoch)return;const changed=fresh.announcement!==communityState.announcement;communityState=fresh;if(changed){
+  const route=normalizeRoute(location.hash);
+  if(route==='home'||(route==='news'&&!stage.querySelector('.news-article')))paintStage();
+  else if(route==='news'&&lastNewsId==='community')render();
+ }}catch{}
 }
 
 
