@@ -189,9 +189,28 @@ function inventoryView() {
 
 function gamesView() {
   const games = [
-    ['menu-duelos','PerriDuelos'],['boton-perripet','PerriPet'],['boton-perricasilla','PerriCasillas'],['boton-perrirpg','PerriRPG']
+    ['menu-duelos','PerriDuelos','Duelos al azar'],
+    ['boton-perripet','PerriPet','Cuidado de criaturas'],
+    ['boton-perricasilla','PerriCasillas','Tablero de premios'],
+    ['boton-perrirpg','PerriRPG','Combate por turnos']
   ];
-  return shellView('games', `<div class="games-grid">${games.map(([file,name])=>`<article class="game-tile" data-game="${name}"><button type="button" class="game-launch" aria-label="Abrir ${name}"><img src="${ASSETS}${file}.webp" alt="${name}" loading="lazy"/></button><button type="button" class="game-help" data-game-help="${name}" aria-label="Información de ${name}" aria-haspopup="dialog">?</button></article>`).join('')}<div class="perriland-entry">${session?.nick==='Perrisushi'?'<div class="perriland-access" data-perriland-access hidden><output data-perriland-state aria-live="polite"></output><button type="button" class="textured-button" data-perriland-toggle disabled>Abrir PERRILAND</button><p class="perriland-access-status" data-perriland-access-status role="alert"></p></div>':''}<article class="game-tile" data-game="PerriLand"><button type="button" class="game-launch textured-button" aria-label="Abrir PERRILAND">PERRILAND</button></article></div></div>`);
+  const arrow='<svg class="game-enter-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5"/></svg>';
+  return shellView('games', `<div class="games-grid games-catalog">
+   ${games.map(([file,name,description])=>`<article class="game-tile" data-game="${name}">
+    <button type="button" class="game-launch" aria-label="Abrir ${name}">
+     <span class="game-art"><img src="${ASSETS}${file}.webp" alt="" loading="lazy" decoding="async" /></span>
+     <span class="game-caption"><span>${description}</span>${arrow}</span>
+    </button>
+    <button type="button" class="game-help" data-game-help="${name}" aria-label="Información de ${name}" aria-haspopup="dialog">?</button>
+   </article>`).join('')}
+   <div class="perriland-entry">
+    <article class="game-tile" data-game="PerriLand"><button type="button" class="game-launch" aria-label="Abrir PERRILAND">
+     <svg class="perriland-mark" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 32 12-18 7 11 5-8 10 15H3Zm9-13 3 2 3-2"/><circle cx="27" cy="10" r="3"/></svg>
+     <span class="perriland-name">PERRILAND</span>${arrow}
+    </button></article>
+    ${session?.nick==='Perrisushi'?'<div class="perriland-access" data-perriland-access hidden><output data-perriland-state aria-live="polite"></output><button type="button" class="textured-button" data-perriland-toggle disabled>Abrir PERRILAND</button><p class="perriland-access-status" data-perriland-access-status role="alert"></p></div>':''}
+   </div>
+  </div>`);
 }
 
 

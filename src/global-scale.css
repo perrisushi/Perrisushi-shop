@@ -343,3 +343,80 @@ html .interior-layout .content-board .profile-dossier .profile-achievements[open
 }
 .raffle-board #raffle-room-panel .raffle-ticket-sources dd {margin:0;color:#ffdc9a;white-space:nowrap;font-variant-numeric:tabular-nums}
 .raffle-board #raffle-room-panel .raffle-auto-entry {margin:0;color:#f0d7b3;font:400 14px/1.4 system-ui,sans-serif}
+
+/* Minijuegos: separar la entrada de la ayuda, sin duplicar el nombre de los carteles. */
+html[data-global-scale="true"] #design-viewport .interior-layout .content-board:has(.games-catalog) {
+ --rpg-panel-width:860px;--rpg-panel-ratio:1.55;
+}
+html[data-global-scale="true"] #design-viewport .interior-layout .content-board:has(.games-catalog [data-perriland-access]:not([hidden])) {
+ --rpg-panel-ratio:1.43;
+}
+html[data-global-scale="true"] #design-viewport .games-catalog .game-art img {transform:scale(1.13)}
+#design-viewport .content-board:has(.games-catalog) > .content-scroll {
+ padding:18px;background:radial-gradient(ellipse at 50% 0,#e8c89b,#cfa578 100%);
+}
+#design-viewport .games-grid.games-catalog {
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:max-content;
+ align-content:start;flex:none;gap:12px;width:100%;min-width:0;
+}
+#design-viewport .games-catalog .game-tile {
+ --game-glow:#a36132;--game-dark:#312019;--game-edge:#ad7950;
+ position:relative;display:block;padding:0;min-width:0;min-height:0;
+ border:1px solid var(--game-edge);border-radius:11px;
+ background:radial-gradient(ellipse at 48% 28%,var(--game-glow),transparent 72%),linear-gradient(145deg,#432c20,var(--game-dark) 78%);
+ box-shadow:inset 0 1px #ffdf9a43,0 2px 6px #40231645;
+}
+#design-viewport .games-catalog [data-game="PerriDuelos"] {--game-glow:#9c4a2d;--game-dark:#2c1a14;--game-edge:#a97040}
+#design-viewport .games-catalog [data-game="PerriPet"] {--game-glow:#426d58;--game-dark:#1e2b23;--game-edge:#758352}
+#design-viewport .games-catalog [data-game="PerriCasillas"] {--game-glow:#946837;--game-dark:#31221a;--game-edge:#a67a48}
+#design-viewport .games-catalog [data-game="PerriRPG"] {--game-glow:#5b606d;--game-dark:#292632;--game-edge:#83727a}
+#design-viewport .games-catalog [data-game="PerriLand"] {--game-glow:#5f795b;--game-dark:#243024;--game-edge:#7d895e}
+#design-viewport .games-catalog .game-tile:hover {border-color:#f0c98e}
+#design-viewport .games-catalog .game-launch {
+ display:grid;grid-template-rows:minmax(0,1fr) auto;place-items:stretch;width:100%;min-width:0;
+ height:auto;min-height:0;padding:0;border:0;border-radius:10px;overflow:hidden;text-align:start;
+}
+#design-viewport .games-catalog .game-launch:focus-visible,
+#design-viewport .games-catalog .game-help:focus-visible {outline:2px solid #fff0bc;outline-offset:-3px}
+#design-viewport .games-catalog .game-art {
+ display:grid;place-items:center;min-width:0;min-height:105px;padding:8px 36px;
+}
+#design-viewport .games-catalog .game-art img {
+ display:block;width:min(100%,260px);height:108px;max-width:none;object-fit:contain;filter:drop-shadow(0 3px 4px #150b08bc);
+}
+#design-viewport .games-catalog .game-caption {
+ display:flex;align-items:center;justify-content:space-between;gap:4px;padding:6px 12px;border-top:1px solid #e3b47742;
+ background:#180f0d66;min-width:0;min-height:35px;
+}
+#design-viewport .games-catalog .game-caption > span {
+ color:#f6e2bf;line-height:1.25;font-size:12px;letter-spacing:0;overflow-wrap:anywhere;
+}
+#design-viewport .games-catalog .game-enter-mark {width:20px;height:20px;flex:none;color:#f5cf90}
+#design-viewport .games-catalog .game-help {
+ display:grid;place-items:center;right:7px;top:7px;width:32px;height:32px;
+ background:#201812b8;border:1px solid #d5ab73;color:#ffe8b9;line-height:1;
+}
+#design-viewport .games-catalog .game-help:before {inset:-4px}
+#design-viewport .games-catalog .game-help:hover {background:#6b492f}
+#design-viewport .games-catalog .perriland-entry {grid-column:1/-1}
+#design-viewport .games-catalog [data-game="PerriLand"] .game-launch {
+ grid-template-columns:34px minmax(0,1fr) 22px;grid-template-rows:auto;align-items:center;
+ gap:12px;min-height:56px;padding:8px 14px;
+}
+#design-viewport .games-catalog .perriland-mark {width:34px;height:34px;color:#edce9c}
+#design-viewport .games-catalog .perriland-name {
+ color:#ffebc5;font:700 19px/1.2 Georgia,'Times New Roman',serif;letter-spacing:.075em;
+}
+#design-viewport .games-catalog .perriland-access output {color:#452f20}
+@media (max-width:700px), (pointer:coarse) {
+ #design-viewport .content-board:has(.games-catalog) > .content-scroll {padding:10px}
+ #design-viewport .games-grid.games-catalog {gap:8px}
+ #design-viewport .games-catalog .game-art {min-height:94px;padding:15px 7px 3px}
+ #design-viewport .games-catalog .game-art img {height:76px}
+ #design-viewport .games-catalog .game-caption {min-height:39px;padding:5px 7px}
+ #design-viewport .games-catalog .game-caption > span {font-size:10px}
+ #design-viewport .games-catalog .game-help {width:27px;height:27px;top:4px;right:4px;font-size:16px}
+ #design-viewport .games-catalog .game-help:before {inset:-7px}
+ #design-viewport .games-catalog .game-enter-mark {width:16px;height:16px}
+ #design-viewport .games-catalog .perriland-name {font-size:16px}
+}
