@@ -20,6 +20,19 @@ export function createCommunity({pool,moderation,resources=[],cosmeticsEnabled=f
   if(kind==='community')return {announcement:(await c.query("SELECT message FROM public.pw2_community_controls WHERE scope='announcement' AND active=true")).rows[0]?.message??null,maintenance:(await c.query("SELECT scope,message FROM public.pw2_community_controls WHERE scope<>'announcement' AND active=true")).rows};
   const control=(await c.query('SELECT active,message FROM public.pw2_community_controls WHERE scope=$1',[kind==='store'?'shop':'raffles'])).rows[0];
   if(kind==='store')return {maintenance:control?.active===true,message:control?.message??'',items:(await c.query('SELECT id,name,category,reward_type,reward_id,quantity,currency,price,stock,enabled,version FROM public.pw2_store_products WHERE hidden=false ORDER BY created_at,id')).rows};
+  // The legacy event engine is disabled when V4 is installed. Use the same
+  // per-round progress that the V4 draw uses, not the legacy entry ledger.
+  if((await c.query("SELECT to_regclass('public.pw2_perruleta_rounds') IS NOT NULL AS installed")).rows[0]?.installed){
+   const filtered=(await c.query("SELECT bool_or(row_security_active(t::regclass)) AS filtered FROM unnest(ARRAY['public.pw2_perruleta_rounds','public.pw2_perruleta_users','public.pw2_perruleta_progress']) t")).rows[0];
+   if(filtered?.filtered)fail(503,'community_unavailable');
+   const wheelRound=(await c.query(`SELECT r.title,r.status,coalesce(p.direct_tickets,0) AS direct,
+    coalesce(p.pc_tickets,0) AS purchased,coalesce(p.fragment_ticket,false)::int AS chest
+    FROM (SELECT id,title,status FROM public.pw2_perruleta_rounds WHERE game='v4'
+     ORDER BY (status='active') DESC,number DESC LIMIT 1) r
+    LEFT JOIN public.pw2_perruleta_users u ON u.nick=$1
+    LEFT JOIN public.pw2_perruleta_progress p ON p.round_id=r.id AND p.user_id=u.id`,[user.nick])).rows[0]??null;
+   return {maintenance:control?.active===true,message:control?.message??'',mode:'v4',wheelRound,events:[],entries:[]};
+  }
   return {maintenance:control?.active===true,message:control?.message??'',events:(await c.query("SELECT id,name,season,ticket_field,opens_at,closes_at,state,version,winner,drawn_at FROM public.pw2_raffles WHERE state<>'draft' ORDER BY created_at DESC,id")).rows,entries:(await c.query('SELECT raffle_id,tickets FROM public.pw2_raffle_entries WHERE nick=$1',[user.nick])).rows};
  })}
  async function execute(user,kind,body){

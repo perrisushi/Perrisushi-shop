@@ -2,8 +2,8 @@ import '../games/perriland/access-control.js';
 import {startAuthenticatedUI,measuredLoad} from './services/startup.js';
 import {renderPerrilogo,renderCosmeticCollection} from './services/perrilogo.js';
 import {createAdminTools} from './services/admin-ui.js';
-import {initializeGlobalScale,designRect,designHeight,desktopScaleActive} from './global-scale.js';
-import {createNotificationCenter,mergeNotifications,notificationCard} from './services/notifications.js';
+import {initializeGlobalScale,designRect,desktopScaleActive} from './global-scale.js';
+import {createNotificationCenter,mergeNotifications,notificationCard,notificationDate} from './services/notifications.js';
 import { normalizeRoute, routeTitles } from './routes.js';
 import {createGameWindow,mobileGameView} from './game-window.js';
 import {createApiClient,oauthCallbackPath} from './services/api-client.js';
@@ -20,7 +20,6 @@ let googleConfig={enabled:false,legalPublished:false},googlePending=null,googleL
 let communityState={enabled:false},communityLastCheck=0,selectedRaffleTab='buy';
 let openingGame=false,gameLaunchEpoch=0;
 const containerOperations=new Map();
-let inventoryObserver=null;
 const openableContainers=['perri_cofres','perri_cofres_minijuego','bolsa_gemas','bolsa_chatarra','bolsa_especial','cajita_armas'];
 const remoteStates={};
 let notificationObserver=null,notificationReadTimer=null,notificationModalEpoch=0;
@@ -131,34 +130,34 @@ function emptyNotice(title, details, icon = '') {
   return `<div class="empty-notice">${symbol}<h2>${title}</h2><p>${details}</p></div>`;
 }
 
-function profileView() {
-  return shellView('profile', `<div class="profile-grid">
-    <div class="profile-portrait">${avatarMarkup(selectedAvatar)}${renderSelectedAchievement(profileState.profile)}</div>
-    <div class="profile-details"><h2>${escapeText(session?.nick)}</h2>
-      ${profileState.status==='ready'?'':stateNotice(profileState)}
-      <div class="info-strip profile-wallet"><span><span class="wallet-pc-label">PC</span><span class="wallet-separator"> · </span><span class="wallet-gems-label">Gemas</span></span><strong><span class="wallet-pc-value">${escapeText(profileState.balances?.pc??'—')}</span><span class="wallet-separator"> · </span><span class="wallet-gems-value">${escapeText(profileState.balances?.gemas??'—')}</span></strong></div>${renderProfileAchievements(profileState.profile)}
-      <div class="info-strip"><span>Karma</span><strong>${escapeText(profileState.profile?.karma??'—')}</strong></div>
-      <div class="profile-actions"><button class="textured-button history-button" type="button" data-action="history" aria-label="Historial" title="Historial"><span aria-hidden="true">⌛</span></button><button class="textured-button history-button" type="button" data-action="notification-history" aria-label="Historial de notificaciones" title="Historial de notificaciones"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></button><button class="textured-button" type="button" data-action="album">Cambiar Perrilogos</button></div>
-      ${googleConfig.enabled?`<div class="google-profile">${googleLinked===true?'<p class="google-linked-status">Google vinculado</p>':googleLinked===null?'<button type="button" class="textured-button" data-action="google-status">Comprobar vinculación de Google</button>':`<button type="button" class="textured-button" data-action="link-google">Vincular Google</button>`}${googleNotice==='linked'?'<p role="status">Tu cuenta de Google se ha vinculado.</p>':''}</div>`:''}
-    </div>
-  </div>`);
+const profileIcons={
+ album:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m3 17 5-4 3 2 4-5 6 6"/>',
+ history:'<path d="M3 12a9 9 0 1 1 3 6.7M3 6v6h6m3-5v5l3 2"/>',
+ notifications:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 13h4"/>',
+ karma:'<path d="M20.8 8.6c0 4.1-5.8 7.7-8.8 10-3-2.3-8.8-5.9-8.8-10a4.4 4.4 0 0 1 8.8-.6 4.4 4.4 0 0 1 8.8.6Z"/>'
+};
+function profileIcon(name){
+ return `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${profileIcons[name]}</svg>`;
 }
-
-// Solo presentación: reubicar los mismos nodos, sin duplicar datos ni controles.
-function fitMobileProfile(){
- const grid=stage.querySelector('.profile-grid');if(!grid)return;
- const portrait=grid.querySelector('.profile-portrait'),details=grid.querySelector('.profile-details');
- let info=portrait.querySelector('.profile-mobile-info');
- if(matchMedia('(max-width:767px)').matches&&!desktopScaleActive()){
-  if(!info){info=document.createElement('div');info.className='profile-mobile-info';portrait.append(info)}
-  const name=details.querySelector('h2'),title=portrait.querySelector(':scope > .profile-selected-title');
-  if(name)info.prepend(name);if(title)info.append(title);
- }else if(info){
-  const name=info.querySelector('h2'),title=info.querySelector('.profile-selected-title');
-  if(name)details.prepend(name);if(title)portrait.append(title);info.remove();
- }
+const profileNumber=new Intl.NumberFormat('es-ES',{useGrouping:'always'});
+function profileStat(label,value,icon,kind){
+ const count=Number.isSafeInteger(value)?profileNumber.format(value):value;
+ return `<div class="profile-stat profile-stat--${kind}"><span class="profile-stat-icon" aria-hidden="true">${icon}</span><div><dt>${label}</dt><dd>${escapeText(count??'—')}</dd></div></div>`;
 }
-window.addEventListener('resize',fitMobileProfile);
+function profileView(){
+ const logo=file=>`<img src="${ASSETS}${file}" alt="" width="24" height="24" />`;
+ return shellView('profile', `<div class="profile-grid profile-dossier">
+ <div class="profile-banner"><div class="profile-emblem">${avatarMarkup(selectedAvatar)}</div><div class="profile-identity"><h2>${escapeText(session?.nick)}</h2>${renderSelectedAchievement(profileState.profile)}</div><button class="profile-control profile-customize" type="button" data-action="album">${profileIcon('album')}<span>Cambiar Perrilogo</span></button></div>
+ ${profileState.status==='ready'?'':stateNotice(profileState)}
+ <dl class="profile-stats">
+ ${profileStat('PerriCoins',profileState.balances?.pc,logo('objeto-moneda.webp'),'coins')}
+ ${profileStat('Gemas',profileState.balances?.gemas,logo('objeto-gemas.webp'),'gems')}
+ ${profileStat('Karma',profileState.profile?.karma,profileIcon('karma'),'karma')}
+ </dl>${renderProfileAchievements(profileState.profile)}
+ <div class="profile-utilities"><button class="profile-control" type="button" data-action="history">${profileIcon('history')}<span>Historial</span></button><button class="profile-control" type="button" data-action="notification-history">${profileIcon('notifications')}<span>Historial de notificaciones</span></button>
+ ${googleConfig.enabled?`<div class="profile-google">${googleLinked===true?'<span class="profile-google-linked">Google vinculado</span>':`<button type="button" class="profile-control" data-action="${googleLinked===null?'google-status':'link-google'}">${logo('google-g.webp')}<span>${googleLinked===null?'Comprobar vinculación de Google':'Vincular Google'}</span></button>`}</div>`:''}</div>
+ ${googleConfig.enabled&&googleNotice==='linked'?'<p class="profile-google-linked" role="status">Tu cuenta de Google se ha vinculado.</p>':''}</div>`);
+}
 
 function usersView() {
   return shellView('users', renderLiveUsers());
@@ -181,43 +180,6 @@ function scheduleInteriorFit(){cancelAnimationFrame(panelFrame);panelFrame=reque
 const panelSpaceObserver=new ResizeObserver(scheduleInteriorFit);
 for(const element of document.querySelectorAll('.scene,.topbar,.scene-footer'))panelSpaceObserver.observe(element);
 window.addEventListener('resize',scheduleInteriorFit);
-
-function fitInventoryGrid(){
- inventoryObserver?.disconnect();inventoryObserver=null;
- const board=stage.querySelector('.content-board:has(.pw04-inventory)'),panel=board?.querySelector('.pw04-inventory'),main=panel?.querySelector('.pw04-inventory-main'),grid=main?.querySelector('.pw04-inventory-grid');if(!grid)return;
- const fit=()=>{
-  if(!main.isConnected)return;
-  const style=e=>getComputedStyle(e),value=(css,key)=>parseFloat(css.getPropertyValue(key))||0;
-  const horizontal=css=>value(css,'padding-left')+value(css,'padding-right')+value(css,'border-left-width')+value(css,'border-right-width');
-  const vertical=css=>value(css,'padding-top')+value(css,'padding-bottom')+value(css,'border-top-width')+value(css,'border-bottom-width');
-  const header=board.querySelector('.content-header'),scroll=board.querySelector('.content-scroll'),balances=panel.querySelector('.pw04-inventory-balances');
-  const boardCss=style(board),scrollCss=style(scroll),mainCss=style(main),headerCss=style(header),balanceCss=style(balances);
-  const hostCss=style(stage),hostWidth=stage.clientWidth-value(hostCss,'padding-left')-value(hostCss,'padding-right'),hostHeight=stage.clientHeight-value(hostCss,'padding-top')-value(hostCss,'padding-bottom');
-  const maxWidth=Math.min(hostWidth,value(boardCss,'--inventory-panel-max')||900),insetX=horizontal(boardCss)+horizontal(scrollCss)+horizontal(style(panel))+horizontal(mainCss);
-  const availableWidth=Math.max(1,maxWidth-insetX),capacity=availableWidth<300?3:availableWidth<400?4:6,count=grid.children.length,columns=Math.min(count||1,capacity);
-  grid.style.setProperty('--inventory-columns',String(columns));grid.style.setProperty('--inventory-gap',designHeight()<=360?'6px':capacity<6?'6px':'8px');grid.style.setProperty('--inventory-pad',designHeight()<=360?'6px':capacity<6?'8px':'12px');
-  const css=style(grid),gap=value(css,'column-gap'),borderX=value(css,'border-left-width')+value(css,'border-right-width'),padX=horizontal(css),padY=vertical(css);
-  const gutter=desktopScaleActive()?16:Math.max(0,grid.offsetWidth-grid.clientWidth-borderX),ideal=(availableWidth-padX-gutter-(capacity-1)*gap)/capacity;
-  const childrenWidth=e=>[...e.children].reduce((sum,child)=>sum+designRect(child).width,0);
-  const headerNeed=childrenWidth(header)+Math.max(0,header.children.length-1)*value(headerCss,'column-gap')+horizontal(headerCss)+horizontal(boardCss);
-  const balanceNeed=childrenWidth(balances)+Math.max(0,balances.children.length-1)*value(balanceCss,'column-gap')+insetX;
-  const minWidth=Math.min(maxWidth,Math.max(headerNeed,balanceNeed,260));
-  // El ancho preferido de una casilla depende del espacio máximo, no de un panel ya reducido.
-  const preferredGridWidth=columns*Math.max(1,ideal)+(columns-1)*gap+padX+gutter;
-  board.style.width=Math.min(maxWidth,Math.max(minWidth,preferredGridWidth+insetX))+'px';
-  if(!count){grid.style.removeProperty('width');grid.style.removeProperty('height');return}
-  const outside=[...panel.children].filter(e=>e!==main&&!e.hidden).reduce((sum,e)=>{const c=style(e);return sum+designRect(e).height+value(c,'margin-top')+value(c,'margin-bottom')},0);
-  const height=hostHeight-vertical(boardCss)-designRect(header).height-vertical(scrollCss)-vertical(style(panel))-outside-vertical(mainCss)-padY;
-  if(height<=0||ideal<=0)return;
-  const actualRows=Math.ceil(count/columns),visibleRows=Math.min(actualRows,Math.max(1,Math.ceil((height+gap)/(ideal+gap))));
-  const cell=Math.floor(Math.max(1,Math.min(ideal,(height-(visibleRows-1)*gap)/visibleRows))*64)/64;
-  const gridWidth=columns*cell+(columns-1)*gap+padX+gutter;
-  board.style.width=Math.min(maxWidth,Math.max(minWidth,gridWidth+insetX))+'px';
-  grid.style.setProperty('--inventory-cell',cell+'px');
-  grid.style.width=gridWidth+'px';grid.style.height=(visibleRows*cell+(visibleRows-1)*gap+padY)+'px';
- };
- inventoryObserver=new ResizeObserver(fit);inventoryObserver.observe(stage);fit();
-}
 
 function inventoryView() {
   const recoveries=openableContainers.filter(id=>pendingContainer(id)&&!(dataState.inventory.inventory?.[id]>0));
@@ -283,7 +245,7 @@ function render() {
   const route = normalizeRoute(location.hash);
   stage.innerHTML = views[route]();mountPerrilandAccess();selectRaffleTab(selectedRaffleTab);
   stage.classList.toggle('show-home', route === 'home');
-  fitInteriorPanel();fitInventoryGrid();
+  fitInteriorPanel();
   document.title = `${routeTitles[route]} | Perrisushi World`;
   closeMenu();
   stage.scrollTop = 0;
@@ -330,9 +292,17 @@ function inventoryItemMarkup(id){
  }).join('')}</ul>${quantity>0?`<button type="button" class="textured-button container-open" data-next-container="${id}">Abrir otro</button>`:''}`:`<p class="item-quantity">Cantidad: <strong>${escapeText(quantity)}</strong></p>${expiryText?`<p>Próximo cofre que caduca: <strong>${escapeText(expiryText)}</strong></p>`:''}${item.description?'<p>'+escapeText(item.description)+'</p>':''}${canOpen?`${pendingContainer(id)?'<p class="container-consumption">Consulta el resultado de tu apertura anterior.</p>':''}<button type="button" class="textured-button container-open" data-open-container="${id}" ${op?.busy?'disabled aria-busy="true"':''}>${op?.busy?op.phase==='unknown'?'Consultando…':'Abriendo…':pendingContainer(id)?'Consultar apertura':'Abrir'}</button>`:''}`}
  <p class="container-status" role="status">${escapeText(op?.error??'')}</p></div>`;
 }
+function ensureChestArt(card,id){
+ const fallback=id==='perri_cofres'?'objeto-perricofre.png':id==='perri_cofres_minijuego'?'objeto-cofre-minijuego.webp':null;
+ const img=fallback&&card?.querySelector('.item-detail > img');
+ if(!img)return;
+ const useFallback=()=>{img.src=ASSETS+fallback};
+ if(img.complete&&!img.naturalWidth)useFallback();
+ else img.addEventListener('error',useFallback,{once:true});
+}
 function paintContainer(id){
  if(modalKind!=='item:'+id||overlay.hidden)return;
- const card=overlay.querySelector('.modal-card');card.innerHTML=inventoryItemMarkup(id);card.scrollTop=0;
+ const card=overlay.querySelector('.modal-card');card.innerHTML=inventoryItemMarkup(id);card.scrollTop=0;ensureChestArt(card,id);
  card.querySelector('.modal-close')?.focus({preventScroll:true});
 }
 async function confirmContainer(id,op,result,generation){
@@ -372,6 +342,16 @@ async function openInventoryContainer(id,button){
   }else await recoverContainer(id,op,generation);
  }
 }
+const profileDialogKinds=['history','notification-history','album'];
+function profileDialogHead(title,icon){
+ return `<div class="modal-head"><span class="profile-dialog-icon" aria-hidden="true">${profileIcon(icon)}</span><h2 id="modal-title">${title}</h2><button type="button" data-action="close-modal" class="modal-close" aria-label="Cerrar">×</button></div>`;
+}
+function profileHistoryEntry(item){
+ const title=escapeText(item.title??item.game??'Actividad');
+ const message=item.message??item.result, details=item.details, date=notificationDate(item.created_at);
+ return `<article class="profile-history-entry"><div class="profile-history-top"><h3>${title}</h3>${date?`<time datetime="${escapeText(item.created_at)}">${escapeText(date)}</time>`:''}</div>${message?`<p>${escapeText(message)}</p>`:''}${details?`<p class="profile-history-detail">${escapeText(details)}</p>`:''}</article>`;
+}
+
 function modalMarkup(type) {
   if(type==='community-notice')return `<div class="modal-head"><h2 id="modal-title">Aviso de la comunidad</h2><button type="button" class="modal-close" data-action="close-modal" aria-label="Cerrar">×</button></div><p>${escapeText(communityState.announcement)}</p>`;
   if(type.startsWith('admin:'))return adminTools.markup();
@@ -386,14 +366,14 @@ function modalMarkup(type) {
 
   if(type==='notifications'||type==='notification-history'){
     const state=remoteStates[type]??{status:'loading'},unread=type==='notifications';
-    return `<div class="modal-head"><h2 id="modal-title">${unread?'Notificaciones nuevas':'Historial de notificaciones'}</h2><button type="button" data-action="close-modal" class="modal-close" aria-label="Cerrar">×</button></div>${state.status==='ready'?`<div class="notification-list" role="region" aria-label="Listado de notificaciones" tabindex="-1">${(state.items??[]).map(item=>notificationCard(item,unread)).join('')||`<p class="notification-empty">${unread?'No tienes notificaciones nuevas.':'Todavía no hay notificaciones revisadas.'}</p>`}${pager(state.nextCursor,type)}</div>`:stateNotice(state)}${unread?'<p class="notification-status" role="status"></p>':''}`;
+    return `${unread?'<div class="modal-head"><h2 id="modal-title">Notificaciones nuevas</h2><button type="button" data-action="close-modal" class="modal-close" aria-label="Cerrar">×</button></div>':profileDialogHead('Historial de notificaciones','notifications')}${state.status==='ready'?`<div class="notification-list" role="region" aria-label="Listado de notificaciones" tabindex="-1">${(state.items??[]).map(item=>notificationCard(item,unread)).join('')||`<p class="notification-empty">${unread?'No tienes notificaciones nuevas.':'Todavía no hay notificaciones revisadas.'}</p>`}${pager(state.nextCursor,type)}</div>`:stateNotice(state)}${unread?'<p class="notification-status" role="status"></p>':''}`;
   }
   if(type==='history'){
     const state=remoteStates[type]??{status:'loading'};
-    return `<div class="modal-head"><h2 id="modal-title">Historial</h2><button data-action="close-modal" class="modal-close" aria-label="Cerrar">×</button></div>${state.status==='ready'?`${(state.items??[]).map(item=>`<article class="info-strip"><div><strong>${escapeText(item.title??item.game??'Actividad')}</strong><p>${escapeText(item.message??item.result??'')}</p><p>${escapeText(item.details??'')}</p><small>${escapeText(item.created_at??'')}</small></div></article>`).join('')||stateNotice({status:'empty'})}${pager(state.nextCursor,type)}`:stateNotice(state)}`;
+    return `${profileDialogHead('Historial','history')}${state.status==='ready'?`<div class="profile-history-list">${(state.items??[]).map(profileHistoryEntry).join('')||'<p class="profile-dialog-empty">Todavía no hay movimientos.</p>'}${pager(state.nextCursor,type)}</div>`:stateNotice(state)}`;
   }
-  if(type==='album'&&(!profileState.cosmetics&&profileState.cosmeticsEnabled!==false))return `<div class="modal-head"><h2 id="modal-title">Perrilogos</h2><button type="button" data-action="close-modal" class="modal-close" aria-label="Cerrar">×</button></div><p role="status">${profileState.cosmeticsError?'No se pudieron cargar. Cierra y vuelve a abrir para reintentar.':'Cargando…'}</p>`;
-  if(type==='album'&&profileState.cosmetics?.enabled)return `<div class="modal-head"><h2 id="modal-title">Perrilogos</h2><button type="button" data-action="close-modal" class="modal-close" aria-label="Cerrar">×</button></div>${renderCosmeticCollection(profileState.cosmetics,cosmeticTab,cosmeticDraft)}`;
+  if(type==='album'&&(!profileState.cosmetics&&profileState.cosmeticsEnabled!==false))return `${profileDialogHead('Perrilogos','album')}<p role="status">${profileState.cosmeticsError?'No se pudieron cargar. Cierra y vuelve a abrir para reintentar.':'Cargando…'}</p>`;
+  if(type==='album'&&profileState.cosmetics?.enabled)return `${profileDialogHead('Perrilogos','album')}${renderCosmeticCollection(profileState.cosmetics,cosmeticTab,cosmeticDraft)}`;
   if(type==='album'){
     const s=profileState,logos=s.logos??[],owned=s.profile?.ownedLogoIds??[];
     return `<div class="modal-head"><h2 id="modal-title">Álbum de Perrilogos</h2><button data-action="close-modal" class="modal-close" aria-label="Cerrar">×</button></div><div class="album-selected">${avatarMarkup(selectedAvatar)}</div>${s.status!=='ready'?stateNotice(s):`<p class="album-note">Selecciona uno de tus Perrilogos encontrados.</p><div class="album-tabs" role="group" aria-label="Colección"><button type="button" data-live-album="found" aria-pressed="true">Encontrados</button><button type="button" data-live-album="unknown" aria-pressed="false">Desconocidos</button></div><div class="album-grid">${logos.map(l=>`<button type="button" ${owned.includes(l.id)&&l.assetId?'':'disabled'} data-avatar-id="${escapeText(l.id)}" data-owned="${owned.includes(l.id)}" ${owned.includes(l.id)?'':'hidden'}><img src="${ASSETS}logo-${logoId(l.assetId??l.id)}.webp" alt=""/><span>${escapeText(l.name)}</span></button>`).join('')}</div>`}`;
@@ -414,7 +394,8 @@ function openModal(type,{pending=false,immersive=false}={}) {
   if(type==='album'&&session&&(!profileState.cosmetics||profileState.cosmeticsError))void loadProfileData().catch(()=>{});
   lastFocus = sessionOptions.contains(document.activeElement) ? menuToggle : document.activeElement;
   closeMenu();
-  overlay.innerHTML = `${type==='auth'?'':'<div class="modal-backdrop" data-action="close-modal"></div>'}<section class="modal-card ${type === 'album' ? 'album-card' : type.startsWith('game:') ? 'game-card' : type.startsWith('item:')||type.startsWith('game-help:')?'info-card':''}" role="dialog" aria-modal="true" aria-labelledby="modal-title">${pending&&type.startsWith('game:')?gameMarkup(type.slice(5),true):modalMarkup(type)}</section>`;
+  overlay.innerHTML = `${type==='auth'?'':'<div class="modal-backdrop" data-action="close-modal"></div>'}<section class="modal-card ${profileDialogKinds.includes(type)?'profile-dialog profile-dialog--'+type+' ':''}${type === 'album' ? 'album-card' : type.startsWith('game:') ? 'game-card' : type.startsWith('item:')?'info-card inventory-item-card':type.startsWith('game-help:')?'info-card':''}" role="dialog" aria-modal="true" aria-labelledby="modal-title">${pending&&type.startsWith('game:')?gameMarkup(type.slice(5),true):modalMarkup(type)}</section>`;
+  if(type.startsWith('item:'))ensureChestArt(overlay.querySelector('.inventory-item-card'),type.slice(5));
   overlay.hidden = false;
   [...document.querySelector('#app').children].forEach(el => { if (el !== overlay) el.inert = true; });
   document.body.style.overflow = 'hidden';
@@ -433,11 +414,13 @@ function closeModal() {
 }
 function finishCloseModal(){
   notificationModalEpoch++;notificationObserver?.disconnect();clearTimeout(notificationReadTimer);
+  const returnAction=profileDialogKinds.includes(modalKind)?modalKind:'';
   overlay.hidden=true;overlay.replaceChildren();
   modalKind=null;
   [...document.querySelector('#app').children].forEach(el => { if (el !== overlay) el.inert = false; });
   document.body.style.overflow = '';
   if (lastFocus?.isConnected) lastFocus.focus();
+  else if(returnAction)stage.querySelector('.profile-dossier [data-action="'+returnAction+'"]')?.focus();
 }
 
 document.querySelector('.skip-link').addEventListener('click', e => {
@@ -509,11 +492,10 @@ function showLogin(error){
  const status=overlay.querySelector('#login-status');status.textContent=error?message({error}):sessionState.status==='error'?message(sessionState):googleErrorNotice();
  document.title='Entrar | Perrisushi World';
 }
-function paintStage(){if(!session){if(sessionState.status!=='loading')showLogin();return}stage.innerHTML=views[normalizeRoute(location.hash)]();mountPerrilandAccess();selectRaffleTab(selectedRaffleTab);fitMobileProfile();fitInteriorPanel();fitInventoryGrid()}
+function paintStage(){if(!session){if(sessionState.status!=='loading')showLogin();return}stage.innerHTML=views[normalizeRoute(location.hash)]();mountPerrilandAccess();selectRaffleTab(selectedRaffleTab);fitInteriorPanel()}
 function resetPrivateState(){
   homeNotices.setUser(null);
   notificationCenter.stop();notificationObserver?.disconnect();clearTimeout(notificationReadTimer);notificationModalEpoch++;
-  inventoryObserver?.disconnect();inventoryObserver=null;
   containerOperations.clear();
   gameLaunchEpoch++;openingGame=false;void gameWindow.close();
   communityState={enabled:false};selectedRaffleTab='buy';shopSelection.tab='cosmetics';shopSelection.category='backgrounds';
@@ -640,7 +622,7 @@ function fitNotificationPanel(){
  if(!['notifications','notification-history'].includes(modalKind)||remoteStates[modalKind]?.status!=='ready')return;
  const card=overlay.querySelector('.modal-card');if(!card)return;const list=card.querySelector('.notification-list'),scroll=list?.scrollTop??0;
  card.classList.remove('notification-cards-ready');card.style.height='';
- card.style.height=designRect(card).height+'px';card.classList.add('notification-cards-ready');if(list){list.scrollTop=scroll;list.tabIndex=list.scrollHeight>list.clientHeight+1?0:-1;}
+ if(modalKind==='notifications')card.style.height=designRect(card).height+'px';card.classList.add('notification-cards-ready');if(list){list.scrollTop=scroll;list.tabIndex=list.scrollHeight>list.clientHeight+1?0:-1;}
 }
 window.addEventListener('resize',()=>{fitNotificationPanel();if(modalKind==='notifications')scheduleNotificationRead()});
 function paintRemote(kind){if(modalKind!==kind)return;const card=overlay.querySelector('.modal-card'),scroll=card.querySelector('.notification-list')?.scrollTop??card.scrollTop;card.classList.remove('notification-cards-ready');card.style.height='';card.innerHTML=modalMarkup(kind);fitNotificationPanel();card.querySelector('.modal-close').focus({preventScroll:true});const list=card.querySelector('.notification-list');if(list)list.scrollTop=scroll;else card.scrollTop=scroll;if(kind==='notifications')observeNotificationCards()}
