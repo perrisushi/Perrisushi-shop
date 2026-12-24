@@ -11,7 +11,7 @@ const {readFile}=await import('node:fs/promises');
 files.push('src/services/admin-ui.js','src/admin.css','src/services/cache-policy.js','src/services/startup.js','src/services/perrilogo.js','src/services/perrilogo-catalog.js','src/perrilogo.css');
 for(const name of await readdir(resolve(root,'public/assets/perrilogos'),{recursive:true}))if(/^(fondo-logo|logo|marco-basico)[\\/][\w-]+\.png$/.test(name))files.push('public/assets/perrilogos/'+name.replaceAll('\\','/'));
 files.push('src/game-window.js','src/game-window.css','src/game-presentation.js','src/game-presentation.css');
-files.push('src/sele-assistant-native.js','src/sele-assistant.css','src/home-notices.js','src/home-notices.css','src/news.js','src/news.css');
+files.push('src/sele-assistant-native.js','src/sele-assistant.css','src/home-notices.js','src/home-notices.css','src/news.js','src/news.css','src/news-format.js','src/news-writing.js');
 for(const folder of ['menu','sele','ui','notices'])for(const name of await readdir(resolve(root,'public/sele-assistant/assets',folder)))
  if(/^[\w-]+\.(?:png|gif)$/.test(name))files.push('public/sele-assistant/assets/'+folder+'/'+name);
 files.push(...JSON.parse(await readFile(resolve(root,'games/manifest.json'),'utf8')).files.map(f=>f.path));

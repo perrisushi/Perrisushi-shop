@@ -11,7 +11,9 @@ import {escapeText,logoId,message,stateNotice,pager,dataState,setPageData,render
 import {itemDetails,gameDescriptions} from './services/help-content.js';
 import './sele-assistant-native.js';
 import {createHomeNotices} from './home-notices.js';
-import {renderNews} from './news.js';
+import {mountNewsWriting,readNewsWriting} from './news-writing.js';
+import {newsDocumentHtml,normalizeNewsDocument,plainNewsDocument,NEWS_BODY_LIMIT} from './news-format.js';
+import {renderNews,newsId,isPublishedNewsId,newsEditorMarkup,newsImageUrl,makeNewsImage} from './news.js';
 initializeGlobalScale();
 const api=createApiClient({onSessionExpired:error=>errorState(error??{code:'session_expired'})});
 const homeNotices=createHomeNotices({api,stage:document.querySelector('#contenido'),scene:document.querySelector('#app'),siteOverlay:document.querySelector('#overlay-layer')});
@@ -113,15 +115,14 @@ function homeView() {
         ${imageButton('menu-boton-tienda','shop','Tienda','png')}
         ${imageButton('menu-boton-sorteo','raffles','Sorteo','png')}
       </div>
-      <button class="news-entry textured-button" type="button" data-route="news">Noticias</button>
   </section>`;
 }
 
-function shellView(route, content, {back='home',backLabel='Volver al inicio',boardClass=''}={}) {
+function shellView(route, content, {back='home',backLabel='Volver al inicio',boardClass='',headerActions=''}={}) {
   return `<section class="content-board ${boardClass}" aria-label="${routeTitles[route]}">
     <header class="content-header">
       <button type="button" class="back-button" data-route="${back}" aria-label="${backLabel}"><img src="${ASSETS}boton-atras.webp" alt="" /></button>
-      <div><h1>${routeTitles[route]}</h1></div>${adminTools.entry(route)}
+      <div><h1>${routeTitles[route]}</h1></div>${adminTools.entry(route)}${headerActions}
     </header>
     <div class="content-scroll">${content}</div>
   </section>`;
@@ -253,9 +254,127 @@ function selectRaffleTab(value,focus=false){
  board.querySelectorAll('[data-raffle-panel]').forEach(panel=>panel.hidden=panel.dataset.rafflePanel!==value);
 }
 
+const freshNews=()=>({items:[],current:null,next:null,canPublish:false,loading:false,error:null});
+let newsState=freshNews(),newsReadEpoch=0,newsEditor=null;
+const newsActions=()=>newsState.canPublish?'<button type="button" class="textured-button news-new" data-action="news-new" aria-haspopup="dialog">Nueva noticia</button>':'';
 function newsView(){
- const {content,detail}=renderNews(location.hash,communityState.announcement);
- return shellView('news',content,{boardClass:'news-board',...(detail?{back:'news',backLabel:'Volver a Noticias'}:{})});
+ const {content,detail}=renderNews(location.hash,communityState.announcement,newsState);
+ return shellView('news',content,{boardClass:'news-board',headerActions:detail?'':newsActions(),...(detail?{back:'news',backLabel:'Volver a Noticias'}:{})});
+}
+async function refreshNews({more=false}={}){
+ const hash=location.hash,id=newsId(hash),detail=isPublishedNewsId(id);
+ if(id&&!detail||more&&(!newsState.next||newsState.loading))return;
+ const request=++newsReadEpoch,generation=sessionEpoch,cursor=more?newsState.next:null;
+ const previousArticle=detail?[newsState.current,...newsState.items].find(item=>item?.id===id):null;
+ const previousPermission=newsState.canPublish;
+ newsState.loading=true;newsState.error=null;
+ const valid=()=>request===newsReadEpoch&&generation===sessionEpoch&&location.hash===hash;
+ try{
+  const result=await api.getNews(detail?{id}:cursor?{after:cursor}:{});
+  if(!valid())return;
+  newsState.canPublish=result.canPublish===true;
+  if(detail)newsState.current=result.item;
+  else if(cursor){const existing=new Set(newsState.items.map(item=>item.id));newsState.items.push(...result.items.filter(item=>!existing.has(item.id)));newsState.next=result.next}
+  else {newsState.items=result.items??[];newsState.next=result.next??null;}
+ }catch(error){
+  if(!valid())return;
+  if(detail){newsState.current=null;newsState.items=newsState.items.filter(item=>item.id!==id);}
+  if(error.code!=='session_changed'&&error.status!==404)newsState.error='No se han podido cargar las noticias nuevas.';
+ }finally{
+  if(valid()){
+   newsState.loading=false;
+   if(previousArticle&&previousArticle.version===newsState.current?.version&&previousArticle.id===newsState.current?.id&&previousPermission===newsState.canPublish&&!newsState.error)return;
+   const focused=document.activeElement?.dataset?.newsId;
+   const focusedAction=document.activeElement?.dataset?.action;
+   const previousScroll=more?stage.querySelector('.content-scroll')?.scrollTop:0;
+   paintStage();
+   if(more&&previousScroll)stage.querySelector('.content-scroll').scrollTop=previousScroll;
+   const title=stage.querySelector('.news-article h2');
+   const links=[...stage.querySelectorAll('[data-news-id]')];
+   if(title&&document.activeElement?.closest?.('.modal-card')==null){
+    lastNewsId=title.dataset.newsTitle;title.focus({preventScroll:true});
+   }else if(focused)links.find(link=>link.dataset.newsId===focused)?.focus({preventScroll:true});
+   else if(more)(stage.querySelector('.news-more')??links[0])?.focus({preventScroll:true});
+   else if(focusedAction==='news-new')stage.querySelector('.news-new')?.focus({preventScroll:true});
+  }
+ }
+}
+function openNewsEditor(edit=false){
+ if(!newsState.canPublish)return;
+ const id=newsId(location.hash),item=edit?[newsState.current,...newsState.items].find(row=>row?.id===id):null;
+ if(edit&&!item)return;
+ newsEditor=item?{...item}:{id:crypto.randomUUID(),title:'',body:'',version:null};
+ newsEditor.imageSrc=newsImageUrl(item);
+ openModal('news-editor');
+ const form=overlay.querySelector('#news-editor');if(form)mountNewsWriting(form);
+ form?.querySelector('input')?.focus();
+}
+function previewNews(){
+ const form=overlay.querySelector('#news-editor');if(!form)return;
+ const preview=form.querySelector('.news-editor-preview'),fields=form.querySelector('.news-editor-fields');
+ const status=form.querySelector('.news-editor-status'),surface=form.querySelector('#news-writing-body');
+ const blocks=readNewsWriting(surface);
+ if(preview.hidden){
+  if(!form.reportValidity())return;
+  if(!plainNewsDocument(blocks)||!normalizeNewsDocument(blocks)){
+   status.textContent='Escribe el texto de la noticia y revisa el límite de caracteres.';surface.focus();return;
+  }
+ }
+ status.textContent='';preview.hidden=!preview.hidden;fields.hidden=!preview.hidden;
+ const button=form.querySelector('[data-action="news-preview"]');button.textContent=preview.hidden?'Vista previa':'Volver a editar';
+ preview.querySelector('h3').textContent=form.elements.title.value.trim();
+ preview.querySelector('.news-message').innerHTML=newsDocumentHtml(blocks);
+ const img=preview.querySelector('img'),src=newsEditor?.imageSrc;
+ img.hidden=!src;if(src)img.src=src;else img.removeAttribute('src');
+}
+function repaintNewsPhoto(form,draft){
+ const selection=form.querySelector('.news-image-selection'),img=selection.querySelector('img');
+ selection.hidden=!draft.imageSrc;
+ if(draft.imageSrc)img.src=draft.imageSrc;else img.removeAttribute('src');
+}
+async function selectNewsPhoto(field){
+ const form=field.form,draft=newsEditor,file=field.files?.[0];
+ if(!form||!draft||!file)return;
+ const generation=(draft.imageEpoch??0)+1;draft.imageEpoch=generation;draft.imageLoading=true;
+ const status=form.querySelector('#news-image-status'),buttons=[...form.querySelectorAll('.news-publish,[data-action="news-preview"]')];
+ buttons.forEach(el=>el.disabled=true);status.textContent='Preparando imagen…';
+ const valid=()=>draft===newsEditor&&form.isConnected&&generation===draft.imageEpoch;
+ try{
+  const src=await makeNewsImage(file);
+  if(!valid())return;
+  draft.imageSrc=src;draft.image=src.split(',')[1];
+  repaintNewsPhoto(form,draft);status.textContent='Imagen lista para publicar.';
+ }catch(error){if(valid()){field.value='';status.textContent=error instanceof DOMException?'No se pudo abrir la imagen. Prueba con otro archivo.':error.message;}}
+ finally{if(valid()){draft.imageLoading=false;buttons.forEach(el=>el.disabled=false);}}
+}
+function removeNewsPhoto(){
+ const form=overlay.querySelector('#news-editor'),draft=newsEditor;if(!form||!draft||form.dataset.saving==='true')return;
+ draft.imageEpoch=(draft.imageEpoch??0)+1;draft.imageLoading=false;draft.image=null;draft.imageSrc='';
+ form.querySelector('#news-input-image').value='';
+ form.querySelector('#news-image-status').textContent='Sin imagen.';
+ form.querySelectorAll('.news-publish,[data-action="news-preview"]').forEach(el=>el.disabled=false);
+ repaintNewsPhoto(form,draft);form.querySelector('#news-input-image').focus();
+}
+async function publishNews(form){
+ if(!newsState.canPublish||!newsEditor||newsEditor.imageLoading||form.dataset.saving==='true')return;
+ const draft=newsEditor,generation=sessionEpoch;
+ const title=form.elements.title.value.trim(),surface=form.querySelector('#news-writing-body');
+ const blocks=readNewsWriting(surface),body=plainNewsDocument(blocks),richBody=normalizeNewsDocument(blocks);
+ const status=form.querySelector('.news-editor-status');
+ if(!richBody){status.textContent=body.length>NEWS_BODY_LIMIT?'El texto supera el límite de '+NEWS_BODY_LIMIT+' caracteres.':'Hay demasiado formato. Simplifica el texto y vuelve a intentarlo.';return;}
+ if(!title||!body){status.textContent='Escribe un título y una noticia antes de publicar.';return;}
+ const controls=[...form.querySelectorAll('input,textarea,button')];form.dataset.saving='true';surface.contentEditable='false';controls.forEach(el=>el.disabled=true);status.textContent='Guardando…';
+ try{
+  const {item}=await api.publishNews({id:draft.id,title,body,richBody,expectedVersion:draft.version,...(Object.hasOwn(draft,'image')?{image:draft.image}:{})});
+  if(generation!==sessionEpoch)return;
+  newsState.current=item;newsState.items=newsState.items.filter(row=>row.id!==item.id);
+  if(modalKind==='news-editor'&&newsEditor===draft){
+   delete form.dataset.saving;closeModal();const target='#news/'+item.id;if(location.hash===target)render();else location.hash=target;
+  }else if(normalizeRoute(location.hash)==='news')void refreshNews();
+ }catch(error){
+  if(generation===sessionEpoch&&error.code==='admin_required'){newsState.canPublish=false;if(normalizeRoute(location.hash)==='news')paintStage();}
+  if(generation===sessionEpoch&&form.isConnected)status.textContent=({invalid_news:'Revisa el título y el texto.',invalid_news_image:'No se pudo guardar esa imagen. Prueba con otro archivo.',news_changed:'Esta noticia ha cambiado. Cierra el editor y vuelve a abrirla para verla actualizada.',admin_required:'Esta cuenta ya no puede publicar noticias.'})[error.code]??'No se pudo confirmar. Reintenta sin cerrar el editor.';
+ }finally{if(form.isConnected){delete form.dataset.saving;surface.contentEditable='true';controls.forEach(el=>el.disabled=false);}}
 }
 const views = {news:newsView,home:homeView,profile:profileView,users:usersView,inventory:inventoryView,games:gamesView,shop:shopView,raffles:rafflesView};
 
@@ -271,6 +390,7 @@ function render() {
   const route = normalizeRoute(location.hash);
   stage.innerHTML = views[route]();mountPerrilandAccess();selectRaffleTab(selectedRaffleTab);
   stage.classList.toggle('show-home', route === 'home');
+  document.querySelector('.news-trigger').setAttribute('aria-current',route==='news'?'page':'false');
   fitInteriorPanel();
   document.title = `${routeTitles[route]} | Perrisushi World`;
   closeMenu();
@@ -280,8 +400,10 @@ function render() {
     ? [...stage.querySelectorAll('[data-news-id]')].find(link=>link.dataset.newsId===lastNewsId) : null;
   (title??returning??stage).focus({preventScroll:!returning});
   lastNewsId=title?.dataset.newsTitle??null;
-  void loadCurrentRoute(route);
+  if(route==='news')void refreshNews();
+  else void loadCurrentRoute(route);
   homeNotices.setUser(session.nick);
+  if(route==='home')homeNotices.enterHome();
 }
 
 function navigate(route) {
@@ -383,6 +505,7 @@ function profileHistoryEntry(item){
 }
 
 function modalMarkup(type) {
+  if(type==='news-editor'&&newsEditor&&newsState.canPublish)return newsEditorMarkup(newsEditor);
   if(type==='community-notice')return `<div class="modal-head"><h2 id="modal-title">Aviso de la comunidad</h2><button type="button" class="modal-close" data-action="close-modal" aria-label="Cerrar">×</button></div><p>${escapeText(communityState.announcement)}</p>`;
   if(type.startsWith('admin:'))return adminTools.markup();
   if(type.startsWith('item:'))return inventoryItemMarkup(type.slice(5));
@@ -424,7 +547,7 @@ function openModal(type,{pending=false,immersive=false}={}) {
   if(type==='album'&&session&&(!profileState.cosmetics||profileState.cosmeticsError))void loadProfileData().catch(()=>{});
   lastFocus = sessionOptions.contains(document.activeElement) ? menuToggle : document.activeElement;
   closeMenu();
-  overlay.innerHTML = `${type==='auth'?'':'<div class="modal-backdrop" data-action="close-modal"></div>'}<section class="modal-card ${profileDialogKinds.includes(type)?'profile-dialog profile-dialog--'+type+' ':''}${type === 'album' ? 'album-card' : type.startsWith('game:') ? 'game-card' : type.startsWith('item:')?'info-card inventory-item-card':type.startsWith('game-help:')?'info-card':''}" role="dialog" aria-modal="true" aria-labelledby="modal-title">${pending&&type.startsWith('game:')?gameMarkup(type.slice(5),true):modalMarkup(type)}</section>`;
+  overlay.innerHTML = `${type==='auth'?'':'<div class="modal-backdrop" data-action="close-modal"></div>'}<section class="modal-card ${profileDialogKinds.includes(type)?'profile-dialog profile-dialog--'+type+' ':''}${type === 'news-editor'?'news-editor-modal':type === 'album' ? 'album-card' : type.startsWith('game:') ? 'game-card' : type.startsWith('item:')?'info-card inventory-item-card':type.startsWith('game-help:')?'info-card':''}" role="dialog" aria-modal="true" aria-labelledby="modal-title">${pending&&type.startsWith('game:')?gameMarkup(type.slice(5),true):modalMarkup(type)}</section>`;
   if(type.startsWith('item:'))ensureChestArt(overlay.querySelector('.inventory-item-card'),type.slice(5));
   overlay.hidden = false;
   [...document.querySelector('#app').children].forEach(el => { if (el !== overlay) el.inert = true; });
@@ -435,6 +558,10 @@ function openModal(type,{pending=false,immersive=false}={}) {
 function closeModal() {
   if(!session)return;
   if (overlay.hidden) return;
+  if(modalKind==='news-editor'){
+   if(overlay.querySelector('#news-editor[data-saving=true]'))return;
+   newsEditor=null;
+  }
   if(modalKind?.startsWith('game:')){
    const card=overlay.querySelector('.game-card'),mobile=gameWindow.isMobile();gameLaunchEpoch++;openingGame=false;api.invalidate(['inventory','profile','cosmetics','history','notifications','users']);gameBootstrap=null;
    stage.querySelectorAll('[data-game][aria-busy="true"]').forEach(el=>{el.disabled=false;el.removeAttribute('aria-busy')});
@@ -482,6 +609,10 @@ document.addEventListener('click', e => {
   if (route) { closeModal(); navigate(route); return; }
   if(action==='google-status'){void refreshGoogleStatus(e.target.closest('button'));return}
   if(action==='google-login'){void beginGoogle(e.target.closest('button'));return}
+  if(action==='news-new'||action==='news-edit'){openNewsEditor(action==='news-edit');return}
+  if(action==='news-image-remove'){removeNewsPhoto();return}
+  if(action==='news-preview'){previewNews();return}
+  if(action==='news-more'){void refreshNews({more:true});return}
   if(action==='community-notice'){openModal('community-notice');return}
   if(action==='link-google'){openModal('link-google');return}
   if(action==='google-cancel'){void cancelGoogleRegistration(e.target.closest('button'));return}
@@ -503,7 +634,7 @@ document.addEventListener('keydown', e => {
   const raffleTab=e.target.closest('[data-raffle-tab]');if(raffleTab&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();selectRaffleTab(e.key==='Home'?'buy':e.key==='End'?'room':raffleTab.dataset.raffleTab==='buy'?'room':'buy',true);return}
   if (e.key === 'Escape') {if(modalKind?.startsWith('game:')&&(gameWindow.isFullscreen()||gameWindow.recentlyExited())){if(gameWindow.isFullscreen())void gameWindow.toggle();return}if(!overlay.hidden) closeModal();else if (!sessionOptions.hidden) { closeMenu(); menuToggle.focus(); }}
   if (e.key === 'Tab' && !overlay.hidden) {
-    const focusables = [...overlay.querySelectorAll('button:not([disabled]),input:not([disabled]),a[href],.notification-list[tabindex="0"]')].filter(el => el.getClientRects().length);
+    const focusables = [...overlay.querySelectorAll('button:not([disabled]),input:not([disabled]),textarea:not([disabled]),[contenteditable=true],a[href],.notification-list[tabindex="0"]')].filter(el => el.getClientRects().length&&!el.closest('[hidden]'));
     if (!focusables.length) return;
     const first = focusables[0], last = focusables[focusables.length-1];
     if (e.shiftKey && document.activeElement === first) {e.preventDefault();last.focus();}
@@ -525,6 +656,7 @@ function showLogin(error){
 function paintStage(){if(!session){if(sessionState.status!=='loading')showLogin();return}stage.innerHTML=views[normalizeRoute(location.hash)]();mountPerrilandAccess();selectRaffleTab(selectedRaffleTab);fitInteriorPanel()}
 function resetPrivateState(){
   homeNotices.setUser(null);
+  newsReadEpoch++;newsState=freshNews();newsEditor=null;
   notificationCenter.stop();notificationObserver?.disconnect();clearTimeout(notificationReadTimer);notificationModalEpoch++;
   containerOperations.clear();
   gameLaunchEpoch++;openingGame=false;void gameWindow.close();
@@ -854,4 +986,14 @@ document.addEventListener('click',async event=>{
 
 document.addEventListener('keydown',event=>{
  const tab=event.target.closest('[data-cosmetic-tab]');if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const tabs=['background','logo','frame'],index=tabs.indexOf(cosmeticTab);cosmeticTab=tabs[event.key==='Home'?0:event.key==='End'?2:(index+(event.key==='ArrowRight'?1:2))%3];paintRemote('album');overlay.querySelector('[data-cosmetic-tab="'+cosmeticTab+'"]').focus({preventScroll:true});
+});
+
+document.addEventListener('submit',event=>{
+ const form=event.target;
+ if(!form.matches('#news-editor')||modalKind!=='news-editor')return;
+ event.preventDefault();void publishNews(form);
+});
+
+document.addEventListener('change',event=>{
+ if(event.target.matches('#news-input-image')&&modalKind==='news-editor')void selectNewsPhoto(event.target);
 });

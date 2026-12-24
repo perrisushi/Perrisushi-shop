@@ -1,3 +1,4 @@
+import {createNews} from './news.mjs';
 import {assertPerrilandConfiguration} from './perriland/configuration.mjs';
 import {createPerriland} from './perriland/index.mjs';
 import {createPerruletas} from './perruletas.mjs';
@@ -60,7 +61,8 @@ const community=createCommunity({pool:gamePool,moderation,cosmeticsEnabled,resou
 assertPerrilandConfiguration({enabled:process.env.PW2_PERRILAND_ENABLED==='true',projectMatch:sources.projectMatch,keyProjectMatch:sources.keyProjectMatch,databaseUrl:process.env.DATABASE_URL,sessionStore:process.env.SESSION_STORE,allowSessionWrites});
 const perriland=createPerriland({pool:gamePool,moderation,obsKey:process.env.PW2_PERRILAND_OBS_KEY,enabled:process.env.PW2_PERRILAND_ENABLED==='true'&&sources.projectMatch!=='different'&&sources.keyProjectMatch!=='different'});
 const perruletas=createPerruletas({pool:gamePool,moderation,schemaReady:wheelSchemaReady,obsKeys:{v4:process.env.PW2_PERRULETA_V4_OBS_KEY,classic:process.env.PW2_PERRULETA_CLASSIC_OBS_KEY}});
-const handler=createBackend({repository,economy,games,perriland,perruletas,google,administration,moderation,community,legalPublished:legal.enabled,publicOrigin:configuredOrigin,sessionStore:process.env.SESSION_STORE??'memory',production,allowSessionWrites,proxySecret:process.env.PERRIWEB_PROXY_SECRET, ...(production?{csrfSecret:process.env.CSRF_SECRET}:{csrfSecret:authSecret}),onAuthDiagnostic:event=>console.log(JSON.stringify(event)),onMetric:metric=>{if(process.env.BACKEND_METRICS==='true')console.log(JSON.stringify(metric))}});
+const news=createNews({pool:gamePool,moderation,sourceCompatible:sources.projectMatch!=='different'&&sources.keyProjectMatch!=='different'});
+const handler=createBackend({repository,economy,games,perriland,perruletas,google,administration,moderation,community,news,legalPublished:legal.enabled,publicOrigin:configuredOrigin,sessionStore:process.env.SESSION_STORE??'memory',production,allowSessionWrites,proxySecret:process.env.PERRIWEB_PROXY_SECRET, ...(production?{csrfSecret:process.env.CSRF_SECRET}:{csrfSecret:authSecret}),onAuthDiagnostic:event=>console.log(JSON.stringify(event)),onMetric:metric=>{if(process.env.BACKEND_METRICS==='true')console.log(JSON.stringify(metric))}});
 const site=serveSite({authenticate:async req=>{
  const user=await handler.authenticate(req);if(user&&moderation.enabled){const path=new URL(req.url,'http://local').pathname;const scope=gameScopeFromPath(path);if(scope){const role=scope==='PerriLand'&&user.nick==='Perrisushi'?await repository.adminAccess(user.nick):null;if(role?.is_admin!==true)await moderation.service(scope)}}return user;
 },authorizeAdmin:async req=>{const user=await handler.authenticate(req);if(!user)return false;const role=await repository.adminAccess(user.nick);return role?.is_admin===true&&role.active!==false;}});

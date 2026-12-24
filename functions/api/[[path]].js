@@ -12,7 +12,7 @@ export async function onRequest({request,env}){
  let backend;try{backend=new URL(env.PERRIWEB_BACKEND_ORIGIN);if(backend.protocol!=='https:'||backend.pathname!=='/'||backend.search||backend.hash||backend.username||backend.password)throw Error()}catch{return unavailable()}
  if(!env.PERRIWEB_PROXY_SECRET||env.PERRIWEB_PROXY_SECRET.length<32)return unavailable();
  if(!['GET','POST'].includes(request.method))return new Response(null,{status:405});
- const maxBody=incoming.pathname==='/api/games/action'?1048576:4096;
+ const maxBody=incoming.pathname==='/api/games/action'?1048576:incoming.pathname==='/api/admin/news'?310000:4096;
  if(Number(request.headers.get('content-length')??0)>maxBody)return new Response(null,{status:413});
  const headers=new Headers();for(const key of ['cookie','origin','content-type','x-csrf-token','sec-fetch-site'])if(request.headers.has(key))headers.set(key,request.headers.get(key));
  headers.set('x-perriweb-proxy-secret',env.PERRIWEB_PROXY_SECRET);

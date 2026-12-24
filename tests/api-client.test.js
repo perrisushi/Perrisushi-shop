@@ -117,3 +117,14 @@ test('retorno OAuth a Site URL: dirige al callback local y no confía en destino
  assert.equal(oauthCallbackPath({pathname:'/api/auth/google/callback',search:'?code=x'}),null);
  assert.equal(oauthCallbackPath({pathname:'/',search:'?google=login'}),null);
 });
+
+test('cerrar el aviso de Noticias no invalida la lectura simultánea del artículo',async()=>{
+ const id='00000000-1000-4000-8000-000000000001';
+ let resolveRead;
+ const pending=new Promise(resolve=>{resolveRead=resolve});
+ const api=createApiClient({fetchImpl:async(_url,opts)=>opts.method==='GET'?pending:new Response('{"ok":true}')});
+ const opening=api.getNews({id});
+ await api.dismissNews(id);
+ resolveRead(new Response(JSON.stringify({item:{id}})));
+ assert.deepEqual(await opening,{item:{id}});
+});
