@@ -70,7 +70,7 @@ export function createNews({pool,moderation,sourceCompatible=true}={}){
  }
  async function read(user,params){
   if(params.size===1&&params.get('popup')==='1')return tx(user,false,async c=>{
-   const item=(await c.query(`SELECT ${fields} FROM public.pw2_news_articles a
+   const item=(await c.query(`SELECT id,title,left(body,201) AS body FROM public.pw2_news_articles a
      WHERE NOT EXISTS (SELECT 1 FROM public.pw2_news_seen s WHERE s.nick=$1 AND s.article_id=a.id)
      ORDER BY a.published_at DESC,a.id DESC LIMIT 1`,[user.nick])).rows[0];
    return {item:item??null};
@@ -103,7 +103,7 @@ export function createNews({pool,moderation,sourceCompatible=true}={}){
   const imageChanged=Object.hasOwn(input,'image'),richChanged=Object.hasOwn(input,'richBody');
   if(Object.keys(input).sort().join(',')!==['body','expectedVersion','id',...(imageChanged?['image']:[]),...(richChanged?['richBody']:[]),'title'].join(',')||typeof id!=='string'||!uuid.test(id)||
    typeof title!=='string'||title.length>100||!title.trim()||titleControl.test(title)||
-   typeof body!=='string'||body.length>2000||!body.trim()||bodyControl.test(body)||
+   typeof body!=='string'||body.length>2000||bodyControl.test(body)||
    (expectedVersion!==null&&(!Number.isInteger(expectedVersion)||expectedVersion<1||expectedVersion>=2147483647)))fail(400,'invalid_news');
   const cleanTitle=title.trim(),cleanBody=body.replace(/\r\n?/g,'\n').trim();
   const rich=richChanged?normalizeNewsDocument(input.richBody):null;
@@ -111,6 +111,14 @@ export function createNews({pool,moderation,sourceCompatible=true}={}){
   const richJson=rich?JSON.stringify(rich):null;
   return tx(user,true,async c=>{
    const image=imageChanged&&input.image!==null?decodeImage(input.image):null;
+   if(!cleanBody){
+    if((expectedVersion===null||imageChanged)&&!image)fail(400,'invalid_news');
+    if(expectedVersion!==null&&!imageChanged){
+     // No quitar el único contenido de una noticia de texto (la versión sigue protegiendo la edición).
+     const sameVersion=(await c.query('SELECT image_webp IS NOT NULL AS "hasImage" FROM public.pw2_news_articles WHERE id=$1 AND version=$2',[id,expectedVersion])).rows[0];
+     if(sameVersion&&!sameVersion.hasImage)fail(400,'invalid_news');
+    }
+   }
    if(expectedVersion===null){
     const item=(await c.query(`INSERT INTO public.pw2_news_articles(id,title,body,published_by,updated_by,image_webp,rich_body)
       VALUES($1,$2,$3,$4,$4,$5,$6::jsonb) ON CONFLICT(id) DO NOTHING RETURNING ${fields}`,[id,cleanTitle,cleanBody,user.nick,image,richJson])).rows[0];

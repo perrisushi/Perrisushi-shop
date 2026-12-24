@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {renderNews} from '../src/news.js';
-import {homeNoticeCatalog,homeNoticeArt} from '../src/home-notices.js';
+import {homeNoticeCatalog,homeNoticeArt,homeNoticeExcerpt} from '../src/home-notices.js';
 
 test('Lista todos los avisos ya existentes, conservando su título y su archivo original',async()=>{
  const feed=renderNews('#news');
@@ -30,4 +30,31 @@ test('Las noticias desconocidas o retiradas vuelven al listado',()=>{
  for(const route of ['#news/error-404','#news/community','#news/<script>','#news/a/b']){
   assert.equal(renderNews(route,null).detail,false);
  }
+});
+
+test('Los carteles originales no duplican el título visible ni ofrecen un Ver más vacío',()=>{
+ for(const item of homeNoticeCatalog){
+  const detail=renderNews('#news/'+item.id);
+  assert.match(detail.content,/news-article--visual/);
+  assert.match(detail.content,/<h2[^>]+class="sr-only"/);
+  assert.doesNotMatch(detail.content,/<summary/);
+ }
+});
+
+test('Una noticia con imagen y texto muestra ambos desde el primer momento, sin Ver más',()=>{
+ const id='00000000-1000-4000-8000-000000000001';
+ const item={id,title:'Concurso',body:'Información adicional',version:1,hasImage:true};
+ const render=article=>renderNews('#news/'+id,null,{current:article}).content;
+ assert.match(render(item),/news-article--visual news-article--with-copy/);
+ assert.match(render(item),/<img[^>]+>[\s\S]*<div class="news-message">Información adicional<\/div>/);
+ assert.doesNotMatch(render(item),/<details|Ver más/);
+ assert.doesNotMatch(render({...item,body:''}),/news-message|news-article--with-copy/);
+ assert.doesNotMatch(render({...item,hasImage:false}),/class="sr-only"/);
+ assert.match(render({...item,hasImage:false}),/Información adicional/);
+});
+
+test('El aviso toma solo el primer párrafo y no repite el título',()=>{
+ assert.equal(homeNoticeExcerpt('Primer párrafo.\n\nQué hacer\nDetalles'), 'Primer párrafo.');
+ assert.equal(homeNoticeExcerpt('El mismo título','El mismo título'),'');
+ assert.match(homeNoticeExcerpt('Palabra '.repeat(60)),/Palabra…$/);
 });

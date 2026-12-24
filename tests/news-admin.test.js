@@ -48,6 +48,7 @@ test('Noticias: permiso admin, publicación persistente, edición y listado de l
   const popup=who=>read(who,'news?popup=1').then(r=>r.json());
   const dismiss=(who,csrf,body)=>fetch(origin+'/api/news/dismiss',{method:'POST',headers:{cookie:'pw2_session='+who.token,origin,'x-csrf-token':csrf??'','content-type':'application/json'},body:JSON.stringify(body)});
   assert.equal((await popup(user)).item.id,item.id);
+  assert.deepEqual(Object.keys((await popup(user)).item).sort(),['body','id','title']);
   assert.equal((await dismiss(user,null,{id:item.id})).status,403);
   assert.equal((await dismiss(user,userCsrf,{id:item.id,nick:admin.nick})).status,400);
   assert.equal((await dismiss(user,userCsrf,{id:item.id})).status,200);
@@ -144,5 +145,27 @@ test('Noticias con formato: se conserva al publicar y al leer',async()=>{
   assert.match(newsEditorMarkup(read),/<h3>Subtítulo<\/h3>/);
   assert.match(newsDocumentHtml([{k:'p',lines:[[{t:'<Etiqueta>'}]]}]),/&lt;Etiqueta&gt;/);
   assert.equal(normalizeNewsDocument([{k:'custom',lines:[[{t:'Texto'}]]}]),null);
+ }finally{await db.close()}
+});
+
+test('Noticias: permite publicar solo imagen, conservarla y evita artículos vacíos',async()=>{
+ const {db,pool,admin,user}=await adminFixture();
+ try{
+  for(const name of ['015-news','016-news-image-without-text']){
+   await db.exec(await readFile(new URL('../sql/'+name+'.sql',import.meta.url),'utf8'));
+  }
+  const news=createNews({pool});
+  const image='UklGRkAAAABXRUJQVlA4IDQAAADwAgCdASoaABAAPm0skkWkIqGYBABABsSgC1FoAAgbAAD+8FMf+HKn07qX/dF9qKl+hwAA';
+  const base={id:randomUUID(),title:'Cartel',body:'',expectedVersion:null,richBody:[]};
+  await assert.rejects(news.publish(admin,base),{code:'invalid_news'});
+  const {item}=await news.publish(admin,{...base,image});
+  assert.equal(item.body,'');assert.equal(item.hasImage,true);
+  const {item:edited}=await news.publish(admin,{...base,expectedVersion:item.version,title:'Cartel revisado'});
+  assert.equal(edited.hasImage,true);
+  await assert.rejects(news.publish(admin,{...base,expectedVersion:edited.version,image:null}),{code:'invalid_news'});
+  const {item:withText}=await news.publish(admin,{id:base.id,title:base.title,body:'Más información',expectedVersion:edited.version,image:null});
+  await assert.rejects(news.publish(admin,{...base,expectedVersion:withText.version}),{code:'invalid_news'});
+  assert.equal((await news.read(user,new URLSearchParams({id:base.id}))).item.body,'Más información');
+  await assert.rejects(db.query('UPDATE public.pw2_news_articles SET body=$1 WHERE id=$2',['',base.id]),/check constraint/);
  }finally{await db.close()}
 });

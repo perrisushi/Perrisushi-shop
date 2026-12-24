@@ -42,6 +42,11 @@ export async function makeNewsImage(file){
 }
 const dateMarkup=value=>Number.isFinite(Date.parse(value))?`<time datetime="${escapeText(value)}">${dates.format(new Date(value))}</time>`:'';
 
+// Texto adicional: la ficha completa lo muestra directamente.
+export const newsBodyMarkup=(message,richBody)=>{
+ const text=typeof message==='string'?message.trim():'';
+ return text?`<div class="news-message">${newsDocumentHtml(richBody)||escapeText(text)}</div>`:'';
+};
 export function renderNews(hash,communityAnnouncement,state={}){
  const community=typeof communityAnnouncement==='string'&&communityAnnouncement.trim()
   ? {id:'community',label:'Aviso de la comunidad',message:communityAnnouncement} : null;
@@ -52,12 +57,13 @@ export function renderNews(hash,communityAnnouncement,state={}){
  const notice=[...notices,...published,...(current?[{...current,label:current.title,message:current.body}]:[])].find(item=>item.id===id);
  if(notice){
   const label=escapeText(notice.label),photo=newsImageUrl(notice);
-  return {detail:true,content:`<article class="news-article" aria-labelledby="news-title">
-   ${dateMarkup(notice.publishedAt)}
-   <h2 tabindex="-1" id="news-title" data-news-title="${notice.id}">${label}</h2>
-   ${photo?`<img class="news-photo" src="${escapeText(photo)}" alt="">`:''}
-   ${notice.file?`<img class="news-original" src="${homeNoticeArt(notice.file)}" alt="${label}">`:
-     `<div class="news-message">${newsDocumentHtml(notice.richBody)||escapeText(notice.message)}</div>`}
+  const image=notice.file?homeNoticeArt(notice.file):photo;
+  const copy=newsBodyMarkup(notice.message,notice.richBody);
+  return {detail:true,content:`<article class="news-article${image?' news-article--visual':''}${copy?' news-article--with-copy':''}" aria-labelledby="news-title">
+   ${image?'':dateMarkup(notice.publishedAt)}
+   <h2 tabindex="-1" id="news-title"${image?' class="sr-only"':''} data-news-title="${notice.id}">${label}</h2>
+   ${image?`<div class="news-figure"><img class="${notice.file?'news-original':'news-photo'}" src="${escapeText(image)}" alt=""></div>`:''}
+   ${copy}
    ${state.canPublish&&isPublishedNewsId(notice.id)?'<button type="button" class="textured-button news-edit" data-action="news-edit">Editar noticia</button>':''}
   </article>`};
  }
@@ -80,9 +86,10 @@ export function newsEditorMarkup(item){
  return `<div class="modal-head"><h2 id="modal-title">${edit?'Editar noticia':'Nueva noticia'}</h2><button type="button" class="modal-close" data-action="close-modal" aria-label="Cerrar">×</button></div>
  <form id="news-editor" class="news-editor">
   <div class="news-editor-fields">
-   <div><label for="news-input-title">Título</label><input id="news-input-title" name="title" maxlength="100" required value="${escapeText(item.title)}"></div>
+   <div><label for="news-input-title">Título para el listado</label><input id="news-input-title" name="title" maxlength="100" required value="${escapeText(item.title)}"></div>
    <div class="news-writing">
-    <strong id="news-writing-label">Noticia</strong>
+    <strong id="news-writing-label">Texto de la noticia</strong>
+    <span id="news-writing-hint">Si la imagen lo explica todo, deja el texto en blanco. Si añades texto, se verá debajo de la imagen al abrir la noticia.</span>
     <div class="news-writing-bar" role="group" aria-label="Formato del texto">
      <button type="button" data-news-format="bold" aria-label="Negrita" title="Negrita" aria-pressed="false"><b>N</b></button>
      <button type="button" data-news-format="italic" aria-label="Cursiva" title="Cursiva" aria-pressed="false"><i>C</i></button>
@@ -105,7 +112,7 @@ export function newsEditorMarkup(item){
     </div>
     <div id="news-writing-body" class="news-writing-body news-message" contenteditable="true" role="textbox"
      aria-labelledby="news-writing-label" aria-multiline="true"
-     aria-describedby="news-writing-count" spellcheck="true" lang="es">${newsDocumentHtml(item.richBody,{editing:true})||legacyNewsEditorHtml(item.body)}</div>
+     aria-describedby="news-writing-hint news-writing-count" spellcheck="true" lang="es">${newsDocumentHtml(item.richBody,{editing:true})||legacyNewsEditorHtml(item.body)}</div>
     <span id="news-writing-count" class="news-writing-count"></span>
    </div>
    <div class="news-image-field">
@@ -119,7 +126,7 @@ export function newsEditorMarkup(item){
     <p id="news-image-status" class="news-image-status" role="status">JPG, PNG o WebP hasta 12 MB.</p>
    </div>
   </div>
-  <article class="news-article news-editor-preview" hidden aria-label="Vista previa"><h3></h3><img class="news-photo" alt="" hidden><div class="news-message"></div></article>
+  <article class="news-article news-editor-preview" hidden aria-label="Vista previa"><h3></h3><img class="news-photo" alt="" hidden><div class="news-preview-copy"></div></article>
   <p class="news-editor-status" role="status" aria-live="polite"></p>
   <div class="news-editor-actions">
    <button type="button" class="textured-button" data-action="news-preview">Vista previa</button>

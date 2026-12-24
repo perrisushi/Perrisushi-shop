@@ -12,8 +12,8 @@ import {itemDetails,gameDescriptions} from './services/help-content.js';
 import './sele-assistant-native.js';
 import {createHomeNotices} from './home-notices.js';
 import {mountNewsWriting,readNewsWriting} from './news-writing.js';
-import {newsDocumentHtml,normalizeNewsDocument,plainNewsDocument,NEWS_BODY_LIMIT} from './news-format.js';
-import {renderNews,newsId,isPublishedNewsId,newsEditorMarkup,newsImageUrl,makeNewsImage} from './news.js';
+import {normalizeNewsDocument,plainNewsDocument,NEWS_BODY_LIMIT} from './news-format.js';
+import {renderNews,newsBodyMarkup,newsId,isPublishedNewsId,newsEditorMarkup,newsImageUrl,makeNewsImage} from './news.js';
 initializeGlobalScale();
 const api=createApiClient({onSessionExpired:error=>errorState(error??{code:'session_expired'})});
 const homeNotices=createHomeNotices({api,stage:document.querySelector('#contenido'),scene:document.querySelector('#app'),siteOverlay:document.querySelector('#overlay-layer')});
@@ -313,19 +313,18 @@ function previewNews(){
  const form=overlay.querySelector('#news-editor');if(!form)return;
  const preview=form.querySelector('.news-editor-preview'),fields=form.querySelector('.news-editor-fields');
  const status=form.querySelector('.news-editor-status'),surface=form.querySelector('#news-writing-body');
- const blocks=readNewsWriting(surface);
  if(preview.hidden){
   if(!form.reportValidity())return;
-  if(!plainNewsDocument(blocks)||!normalizeNewsDocument(blocks)){
-   status.textContent='Escribe el texto de la noticia y revisa el límite de caracteres.';surface.focus();return;
+  const blocks=readNewsWriting(surface),body=plainNewsDocument(blocks),src=newsEditor?.imageSrc;
+  if(!normalizeNewsDocument(blocks)||(!body&&!src)){
+   status.textContent='Añade una imagen o escribe el texto respetando el límite de caracteres.';surface.focus();return;
   }
+  const title=preview.querySelector('h3');title.textContent=form.elements.title.value.trim();title.classList.toggle('sr-only',Boolean(src));
+  preview.querySelector('.news-preview-copy').innerHTML=newsBodyMarkup(body,blocks);
+  const img=preview.querySelector('img');img.hidden=!src;if(src)img.src=src;else img.removeAttribute('src');
  }
  status.textContent='';preview.hidden=!preview.hidden;fields.hidden=!preview.hidden;
  const button=form.querySelector('[data-action="news-preview"]');button.textContent=preview.hidden?'Vista previa':'Volver a editar';
- preview.querySelector('h3').textContent=form.elements.title.value.trim();
- preview.querySelector('.news-message').innerHTML=newsDocumentHtml(blocks);
- const img=preview.querySelector('img'),src=newsEditor?.imageSrc;
- img.hidden=!src;if(src)img.src=src;else img.removeAttribute('src');
 }
 function repaintNewsPhoto(form,draft){
  const selection=form.querySelector('.news-image-selection'),img=selection.querySelector('img');
@@ -362,7 +361,7 @@ async function publishNews(form){
  const blocks=readNewsWriting(surface),body=plainNewsDocument(blocks),richBody=normalizeNewsDocument(blocks);
  const status=form.querySelector('.news-editor-status');
  if(!richBody){status.textContent=body.length>NEWS_BODY_LIMIT?'El texto supera el límite de '+NEWS_BODY_LIMIT+' caracteres.':'Hay demasiado formato. Simplifica el texto y vuelve a intentarlo.';return;}
- if(!title||!body){status.textContent='Escribe un título y una noticia antes de publicar.';return;}
+ if(!title||(!body&&!draft.imageSrc)){status.textContent='Pon un título y añade una imagen o texto antes de publicar.';return;}
  const controls=[...form.querySelectorAll('input,textarea,button')];form.dataset.saving='true';surface.contentEditable='false';controls.forEach(el=>el.disabled=true);status.textContent='Guardando…';
  try{
   const {item}=await api.publishNews({id:draft.id,title,body,richBody,expectedVersion:draft.version,...(Object.hasOwn(draft,'image')?{image:draft.image}:{})});
@@ -373,7 +372,7 @@ async function publishNews(form){
   }else if(normalizeRoute(location.hash)==='news')void refreshNews();
  }catch(error){
   if(generation===sessionEpoch&&error.code==='admin_required'){newsState.canPublish=false;if(normalizeRoute(location.hash)==='news')paintStage();}
-  if(generation===sessionEpoch&&form.isConnected)status.textContent=({invalid_news:'Revisa el título y el texto.',invalid_news_image:'No se pudo guardar esa imagen. Prueba con otro archivo.',news_changed:'Esta noticia ha cambiado. Cierra el editor y vuelve a abrirla para verla actualizada.',admin_required:'Esta cuenta ya no puede publicar noticias.'})[error.code]??'No se pudo confirmar. Reintenta sin cerrar el editor.';
+  if(generation===sessionEpoch&&form.isConnected)status.textContent=({invalid_news:'Revisa el título y añade una imagen o texto.',invalid_news_image:'No se pudo guardar esa imagen. Prueba con otro archivo.',news_changed:'Esta noticia ha cambiado. Cierra el editor y vuelve a abrirla para verla actualizada.',admin_required:'Esta cuenta ya no puede publicar noticias.'})[error.code]??'No se pudo confirmar. Reintenta sin cerrar el editor.';
  }finally{if(form.isConnected){delete form.dataset.saving;surface.contentEditable='true';controls.forEach(el=>el.disabled=false);}}
 }
 const views = {news:newsView,home:homeView,profile:profileView,users:usersView,inventory:inventoryView,games:gamesView,shop:shopView,raffles:rafflesView};
