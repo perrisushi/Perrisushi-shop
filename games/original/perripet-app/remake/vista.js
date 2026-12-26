@@ -6,32 +6,26 @@ const G=globalThis.Granja,D=globalThis.Duelo,$=id=>document.getElementById(id);
 const art={
  semV:'farm_crops_seed-green',semR:'farm_crops_seed-red',normal:'farm_watering-can-v2',dorada:'farm_watering-can-gold-v2',divina:'items_agua-divina',ampliacion:'farm_locked-plot',morado:'items_frutos-morados',amarillo:'items_frutos-amarillos'
 };
-const llave='perripet-remake-granja-prueba-v1', posiciones=[[27, 34.8, 18, 14.4], [50, 35.5, 20, 14.6], [73.8, 37.1, 18, 13.4], [25.4, 54.2, 19, 14.2], [49.8, 54.5, 21, 14.4], [74.1, 55.8, 19.5, 14.5], [26, 74.3, 19.2, 15.2], [50.3, 75.2, 21, 15.5], [74.4, 76.4, 19.4, 15.4]];
-let elegido=0,seccion='huerto',modoTienda='comprar',p;
-try{p=JSON.parse(localStorage.getItem(llave));if(!Array.isArray(p?.parcelas)||p.parcelas.length!==9)p=null}catch{}
-if(integrado)p=puente.leer(window);
-p??=G.inicial(Date.now());
-p.duelo??=D.inicial();
-if(p.duelo.catalogo!==4){p.duelo=D.revisarCatalogo(p.duelo);guardar();}
-p.relojDuelo??=0;
-let cita=null;
-const relojDuelo=()=>Date.now()+(p.relojDuelo??0);
-const desdePrueba=!integrado&&new URLSearchParams(location.search).has('pruebas');
-if(integrado){ $('volverPet').hidden=false; $('volverPet').onclick=()=>puente.volver(window); $('tiendaClasica').hidden=false; $('tiendaClasica').onclick=()=>puente.clasica(window);document.querySelector('main>details').hidden=true; }
-$('dueloPruebas').hidden=!desdePrueba;
-$('demoCriatura').value=p.duelo.tipo;
-$('demoCriatura').onchange=()=>{
- const tipo=$('demoCriatura').value;
- const ratio=p.duelo.vida/D.estadisticas(p.duelo)[0];
- p.duelo.tipo=tipo;p.duelo.vida=D.estadisticas(p.duelo)[0]*ratio;
- guardar();pintar();
-};
-$('demoHora').onclick=()=>{p.relojDuelo+=D.HORA;p.duelo=D.actualizar(p.duelo,relojDuelo());cita=null;guardar();pintar();};
-
-function guardar(){if(integrado)return;try{localStorage.setItem(llave,JSON.stringify(p))}catch{}}
+const posiciones=[[27, 34.8, 18, 14.4], [50, 35.5, 20, 14.6], [73.8, 37.1, 18, 13.4], [25.4, 54.2, 19, 14.2], [49.8, 54.5, 21, 14.4], [74.1, 55.8, 19.5, 14.5], [26, 74.3, 19.2, 15.2], [50.3, 75.2, 21, 15.5], [74.4, 76.4, 19.4, 15.4]];
+let elegido=null,modoTienda='comprar',pagina=0,cita=null,ocupado=false;
+const seccion=['huerto','tienda','duelo'].includes(modoLocal)?modoLocal:'huerto';
+let p=puente.leer(window);
+if(!p)throw Error('No se pudo cargar la partida');
+$(seccion).hidden=false;
+$('volverPet').onclick=()=>puente.volver(window);
+const relojDuelo=()=>Date.now();
 function nodo(tag,txt,clase){const n=document.createElement(tag);if(txt)n.textContent=txt;if(clase)n.className=clase;return n}
-function foto(id){const img=nodo('img');img.src='arte/'+id+'.webp';img.alt='';return img}
-async function respuesta(d){const r=await puente.actuar(window,d);if(!r)return;if(r.estado)p=r.estado;pintar();$('aviso').textContent=r.mensaje}
+function foto(id){const img=nodo('img');img.src=id.startsWith('../')?id:'arte/'+id+'.webp';img.alt='';return img}
+async function respuesta(d){
+ if(ocupado)return; ocupado=true;
+ try{
+  const r=await puente.actuar(window,d);
+  if(!r)return;
+  if(r.estado)p=r.estado;
+  if(seccion==='huerto'&&r.ok&&dialogoParcela.open)dialogoParcela.close();
+  pintar();$('aviso').textContent=r.mensaje||'';
+ }finally{ocupado=false}
+}
 function card(nombre,detalle,imagen,d,inhabilitado=false,principal=false){
  const b=nodo('button',null,'ficha'+(principal?' destacado':''));b.disabled=inhabilitado;
  b.append(foto(imagen),nodo('span',nombre),nodo('span',detalle,'detalle'));b.onclick=()=>respuesta(d);return b
@@ -42,71 +36,141 @@ function barra(panel,nombre,valor,h2o=false){
  const b=nodo('progress',null,h2o?'agua':'');b.max=100;b.value=valor;b.setAttribute('aria-label',nombre);panel.append(f,b)
 }
 function estado(a){return !a.abierta?'Cerrada':!a.tipo?'Vacía':a.progreso>=G.TOTAL?'Lista para cosechar':a.agua<=0?'Sin agua':'Creciendo'}
+const dialogoParcela=$('panel');
+let volverParcela=null;
+dialogoParcela.addEventListener('click',e=>{
+ if(e.target!==dialogoParcela)return;
+ const r=dialogoParcela.getBoundingClientRect();
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialogoParcela.close();
+});
+dialogoParcela.addEventListener('close',()=>{
+ const i=volverParcela;
+ elegido=null;volverParcela=null;
+ pintarMapa();
+ if(i!==null)$('mapa').children[i]?.focus({preventScroll:true});
+});
+function abrirParcela(i){
+ if(ocupado)return;
+ elegido=i;volverParcela=i;
+ const llegada=puente.leer(window);
+ if(llegada)p=G.avanzar(llegada,Date.now());
+ const a=p.parcelas[i];
+ if(p.adulta&&a.tipo&&a.progreso>=G.TOTAL){
+  elegido=null;volverParcela=null;
+  void respuesta({accion:'cosechar',i});
+  return;
+ }
+ pintarMapa();pintarPanel();dialogoParcela.showModal();
+}
+const porcentaje=(valor,total)=>Math.max(0,Math.min(100,Math.ceil(100*valor/total)));
+function tiempoCultivo(ms){
+ const minutos=Math.ceil(ms/60000);
+ return minutos>=60?Math.floor(minutos/60)+' h '+(minutos%60)+' min':minutos+' min';
+}
 function pintarMapa(){
- $('mapa').replaceChildren(...p.parcelas.map((a,i)=>{
+ const mapa=$('mapa'), foco=document.activeElement?.dataset.parcela;
+ mapa.replaceChildren(...p.parcelas.map((a,i)=>{
   const b=nodo('button',null,'parcela'+(!a.abierta?' bloqueada':''));
+  b.type='button';b.dataset.parcela=String(i);
   const [x,y,w,h]=posiciones[i];Object.assign(b.style,{left:x+'%',top:y+'%',width:w+'%',height:h+'%'});
-  b.setAttribute('aria-label','Parcela '+(i+1)+': '+estado(a));b.setAttribute('aria-pressed',String(i===elegido));b.onclick=()=>{elegido=i;pintar()};
+  const agua=porcentaje(a.agua,G.DEP);
+  const lista=a.tipo&&a.progreso>=G.TOTAL;
+  b.setAttribute('aria-label','Parcela '+(i+1)+': '+estado(a)+(a.tipo&&!lista?', '+agua+' % de agua':''));
+  b.setAttribute('aria-pressed',String(i===elegido));b.onclick=()=>abrirParcela(i);
   if(!a.abierta)b.append(foto(art.ampliacion));
   if(a.tipo){
-   b.dataset.fase=a.progreso>=G.TOTAL?'maduro':a.progreso>=G.TOTAL*.2?'joven':'brote';
-   if(a.agua>0)b.classList.add('humeda');
+   b.dataset.fase=lista?'maduro':a.progreso>=G.TOTAL*.2?'joven':'brote';
+   b.classList.add(a.agua>0?'humeda':'seca');
    const f=a.tipo==='verde'?'green':'red';
-   const suf=a.progreso>=G.TOTAL?'mature':a.progreso>=G.TOTAL*.2?'young':'sprout-1';
+   const suf=lista?'mature':a.progreso>=G.TOTAL*.2?'young':'sprout-1';
    b.append(foto('farm_crops_'+f+'-'+suf));
+   if(!lista){
+    const nivelAgua=nodo('span',null,'nivel-agua');
+    nivelAgua.style.setProperty('--agua',agua+'%');nivelAgua.setAttribute('aria-hidden','true');
+    const regar=nodo('span',null,'regar-parcela');regar.append(foto(art.normal));
+    b.append(nivelAgua,regar);
+   }
+   const etiqueta=nodo('span',lista?'Lista':a.agua<=0?'Sin agua':tiempoCultivo(G.TOTAL-a.progreso),'etiqueta');
+   if(!lista)etiqueta.classList.add('etiqueta-cultivo');
+   b.append(etiqueta);
   }
-  b.append(nodo('span',i===elegido?'Parcela '+(i+1):a.progreso>=G.TOTAL?'Cosechar':'','etiqueta'));return b
+  return b
  }));
+ if(foco!==undefined&&!dialogoParcela.open)mapa.children[Number(foco)]?.focus({preventScroll:true});
 }
 function pintarPanel(){
- const a=p.parcelas[elegido],n=$('panel'), filas=nodo('div',null,'acciones');n.replaceChildren(nodo('h2','Parcela '+(elegido+1)),nodo('p',estado(a)));
+ const a=p.parcelas[elegido],n=dialogoParcela,filas=nodo('div',null,'acciones');
+ if(!a)return;
+ const titulo=nodo('h2',!p.adulta?'Huerto bloqueado':!a.abierta?'Parcela cerrada':!a.tipo?'Elige una semilla':'Elige una regadera');
+ titulo.id='parcelaTitulo';
+ const cerrar=nodo('button','×','cerrar-parcela');cerrar.type='button';cerrar.autofocus=true;
+ cerrar.setAttribute('aria-label','Cerrar acciones de la parcela');cerrar.onclick=()=>n.close();
+ n.replaceChildren(titulo,cerrar);
  if(!p.adulta){n.append(nodo('p','Se desbloquea con una criatura adulta.'));return;}
  if(!a.abierta){
-  filas.append(card('Desbloquear','×'+p.parcelasGuardadas,art.ampliacion,accion('desbloquear'),!p.parcelasGuardadas,true));
-  if(!p.parcelasGuardadas)n.append(nodo('p','Puedes comprar una ampliación al granjero.'));
+  if(p.parcelasGuardadas)filas.append(card('Desbloquear','×'+p.parcelasGuardadas,art.ampliacion,accion('desbloquear'),false,true));
+  else n.append(nodo('p','Puedes comprar una ampliación al granjero.'));
  }else if(!a.tipo){
-  n.append(nodo('h3','Qué quieres sembrar'));
   filas.append(card('Semilla verde','×'+p.semillas.verde,art.semV,accion('sembrar','verde'),!p.semillas.verde),card('Semilla roja','×'+p.semillas.roja,art.semR,accion('sembrar','roja'),!p.semillas.roja));
+ }else if(a.progreso>=G.TOTAL){
+  titulo.textContent='Listo para cosechar';
+  filas.append(card('Cosechar','1 fruto',a.tipo==='verde'?art.morado:art.amarillo,accion('cosechar'),false,true));
  }else{
-  n.append(nodo('h3',a.tipo==='verde'?'Cultivo de fruto morado':'Cultivo de fruto amarillo'));
-  barra(n,'Crecimiento',Math.floor(100*a.progreso/G.TOTAL));barra(n,'Agua',Math.ceil(100*a.agua/G.DEP),true);
-  if(a.progreso>=G.TOTAL)filas.append(card('Cosechar','1 fruto',a.tipo==='verde'?art.morado:art.amarillo,accion('cosechar'),false,true));
-  else{
-   if(a.agua<=0)n.append(nodo('p','En seco no crece, pero conserva todo el progreso.'));
-   filas.append(card('Regadera normal','+50 agua',art.normal,accion('regar','normal'),a.agua>=G.DEP,true),card('Regadera dorada','−15 % tiempo',art.dorada,accion('regar','dorada'),!p.dorada),card('Agua divina','×'+p.divina,art.divina,accion('regar','divina'),!p.divina));
-  }
+  barra(n,'Crecimiento',Math.floor(100*a.progreso/G.TOTAL));barra(n,'Agua',porcentaje(a.agua,G.DEP),true);
+  filas.append(card('Regadera normal','+50 % de agua',art.normal,accion('regar','normal'),a.agua>=G.DEP,true));
+  if(p.dorada)filas.append(card('Regadera dorada','−15 % de tiempo',art.dorada,accion('regar','dorada')));
+  if(p.divina)filas.append(card('Agua divina','×'+p.divina,art.divina,accion('regar','divina')));
  }
- n.append(filas)
+ if(filas.children.length){
+  filas.style.setProperty('--acciones',filas.children.length);
+  n.append(filas);
+ }
 }
+const porPagina=12;
+const equipoRpg=[["mageRing","anillo-mago.png","Anillo de mago","25"],["arcaneStaff","baston-arcano.png","Bastón arcano","100"],["metalShield","escudo-metal.png","Escudo de metal","100"],["oakShield","escudo-roble.png","Escudo de roble","25"],["royalSword","espada-real.png","Espada real","100"],["shiningSword","espada-reluciente.png","Espada reluciente","25"],["goldenSpear","lanza-dorada.png","Lanza dorada","100"],["worldbreaker","mandoble-quebramundos.png","Quebramundos","100"],["executionerGreatsword","mandoble-verdugo.png","Mandoble verdugo","25"],["shuriken","shuriken.png","Shuriken","25"],["mediumRedPotion","pocion-mediana.png","Poción mediana","20"],["largeRedPotion","pocion-grande.png","Poción grande","100"],["armorPotion","pocion-armadura.png","Poción de armadura","20"],["criticalPotion","pocion-critico.png","Poción de crítico","20"],["masteryPotion","pocion-maestria.png","Poción de maestría","20"]];
+const cuidados=[
+ ['food-normal','Comida','../icons/icono-comida.png',10],
+ ['food-prime','Comida Prime','../icons/icono-comida-prime.png',100],
+ ['egg-green','Huevo verde','../items/huevo-verde.png',500],
+ ['capsule-g','Cápsula G','../items/capsula-g.png',500]
+];
 function pintarTienda(){
- const n=$('ventas'),f=nodo('div',null,'acciones');
- n.replaceChildren(f);
+ const f=nodo('div',null,'acciones'),productos=[];
  $('verComprar').setAttribute('aria-pressed',String(modoTienda==='comprar'));
+ $('verEquipo').setAttribute('aria-pressed',String(modoTienda==='equipo'));
  $('verVender').setAttribute('aria-pressed',String(modoTienda==='vender'));
  if(modoTienda==='comprar'){
+  for(const [id,nombre,imagen,precio] of cuidados)
+   productos.push(card(nombre,precio+' G',imagen,{accion:'comprar-cuidado',tipo:id},Number.isFinite(p.gemas)&&p.gemas<precio));
   for(const [key,nombre,id] of [['semilla-verde','Semilla verde',art.semV],['semilla-roja','Semilla roja',art.semR],['regadera-dorada','Regadera dorada',art.dorada],['parcela','Ampliación de huerto',art.ampliacion]])
-   f.append(card(nombre,G.precios[key]+' CH',id,accion('comprar',key),!p.adulta||p.chatarra<G.precios[key]||(key==='regadera-dorada'&&p.dorada>0)||(key==='parcela'&&p.parcelas.filter(a=>!a.abierta).length<=p.parcelasGuardadas)));
+   productos.push(card(nombre,G.precios[key]+' CH',id,accion('comprar',key),!p.adulta||p.chatarra<G.precios[key]||(key==='regadera-dorada'&&p.dorada>0)||(key==='parcela'&&p.parcelas.filter(a=>!a.abierta).length<=p.parcelasGuardadas)));
+ }else if(modoTienda==='equipo'){
+  for(const [id,archivo,nombre,precio] of equipoRpg)
+   productos.push(card(nombre,precio+' CH','../rpg/'+archivo,{accion:'comprar-equipo',tipo:id},p.chatarra<Number(precio)));
  }else{
   for(const [tipo,nombre,id] of [['verde','Fruto morado',art.morado],['roja','Fruto amarillo',art.amarillo]])
-   f.append(card(nombre+' ×'+p.frutos[tipo],'100 PC',id,accion('vender',tipo),!p.adulta||!p.frutos[tipo],true));
+   if(p.frutos[tipo])productos.push(card(nombre+' ×'+p.frutos[tipo],'100 PC',id,accion('vender',tipo),!p.adulta,true));
   for(const [id,[nombre,precio]] of Object.entries(D.botin)){
    const cantidad=p.duelo.inventario[id]??0;
-   if(!cantidad)continue;
-   const fila=card(nombre+' ×'+cantidad,precio+' CH','duelo-'+id,null,!p.adulta);
-   fila.onclick=()=>{
-    if(!p.adulta)return;
-    if(integrado){respuesta({accion:'vender-botin',tipo:id});return;}
-    const r=D.vender(p.duelo,id);if(!r)return;
-    p.duelo=r.estado;p.chatarra+=r.chatarra;guardar();pintar();
-    $('aviso').textContent=nombre+' vendido. +'+r.chatarra+' chatarra.';
-   };
-   f.append(fila);
+   if(cantidad)productos.push(card(nombre+' ×'+cantidad,precio+' CH','duelo-'+id,{accion:'vender-botin',tipo:id},!p.adulta));
   }
-
  }
+ const ultima=Math.max(0,Math.ceil(productos.length/porPagina)-1);
+ pagina=Math.min(ultima,Math.max(0,pagina));
+ const visibles=productos.slice(pagina*porPagina,(pagina+1)*porPagina);
+ f.dataset.columnas=visibles.length>8?'3':'2';
+ f.append(...visibles);
+ $('ventas').replaceChildren(productos.length?f:nodo('p','No tienes nada para vender.','vacio'));
+ $('paginas').hidden=ultima===0;
+ $('paginaActual').textContent=(pagina+1)+' / '+(ultima+1);
+ $('paginaAnterior').disabled=pagina===0;
+ $('paginaSiguiente').disabled=pagina===ultima;
 }
-$('verComprar').onclick=()=>{modoTienda='comprar';pintarTienda()};
-$('verVender').onclick=()=>{modoTienda='vender';pintarTienda()};
+$('verComprar').onclick=()=>{$('aviso').textContent='';modoTienda='comprar';pagina=0;pintarTienda()};
+$('verVender').onclick=()=>{$('aviso').textContent='';modoTienda='vender';pagina=0;pintarTienda()};
+$('verEquipo').onclick=()=>{$('aviso').textContent='';modoTienda='equipo';pagina=0;pintarTienda()};
+$('paginaAnterior').onclick=()=>{$('aviso').textContent='';pagina--;pintarTienda()};
+$('paginaSiguiente').onclick=()=>{$('aviso').textContent='';pagina++;pintarTienda()};
 const imgDuelo=id=>{
  const im=nodo('img');im.src='duelo/'+id+'.webp';im.alt='';return im;
 };
@@ -117,20 +181,21 @@ function contar(t){
 function pintarDuelo(){
  const izq=$('combatiente'),der=$('cartelera');
  if(!p.adulta){
-  izq.replaceChildren(nodo('h2','Duelo bloqueado'),nodo('p','Se desbloquea con una criatura adulta.'));
-  der.replaceChildren();return;
+  izq.replaceChildren(nodo('h2','Duelo bloqueado'),nodo('p','Cría una criatura hasta que sea adulta.'));
+  der.replaceChildren();der.hidden=true;return;
  }
+ der.hidden=false;
  const estado=p.duelo,datos=D.criaturas[estado.tipo],v=D.estadisticas(estado);
  const ficha=nodo('div',null,'combatiente-ficha'),titulo=nodo('h2',datos.nombre),nivel=nodo('span','Nv. '+estado.nivel,'nv');
  ficha.append(titulo,nivel);
  const marcas=nodo('div',null,'barras-duelo');
  barra(marcas,'Vida',Math.round(100*estado.vida/v[0]));
- barra(marcas,'Energía',estado.energia,true);
+ barra(marcas,'Energía',Math.round(estado.energia),true);
  const exp=estado.nivel>=D.MAX?'Nivel máximo':estado.xp+' / '+(estado.nivel*100)+' EXP';
  const estat=nodo('span',exp,'exp-duelo');
  const retrato=imgDuelo(estado.tipo);retrato.className='pet-duelo';retrato.alt=datos.nombre;
- const ataques=nodo('p',datos.ataques.join(' · '),'ataques-duelo');
- izq.replaceChildren(ficha,marcas,estat,retrato,ataques);
+ marcas.append(estat);
+ izq.replaceChildren(ficha,marcas,retrato);
  der.replaceChildren();
  const lista=nodo('div',null,'encuentros');
  const cabe=nodo('div',null,'cabecera-duelo');
@@ -160,20 +225,13 @@ function pintarDuelo(){
  });
  const lanzar=nodo('button','Combatir','lanzar');lanzar.id='lanzarDuelo';lanzar.type='button';
  lanzar.onclick=async()=>{
-  if(!cita)return;
-  const e=p.duelo.encuentros[cita.i];
-  const r=integrado?await puente.actuar(window,{accion:e?.hasta?'cronotiempo':'duelo',i:cita.i,version:cita.v}):D.combatir(p.duelo,p.adulta,relojDuelo(),cita.i,cita.v);
-  if(!r)return;
-  if(integrado){if(r.estado)p=r.estado;}else p.duelo=r.estado;
-  cita=null;guardar();pintar();
-  $('resultadoDuelo').textContent=r.mensaje;
+  if(!cita||ocupado)return;
+  const e=p.duelo.encuentros[cita.i], anterior=cita;cita=null;
+  await respuesta({accion:e?.hasta?'cronotiempo':'duelo',i:anterior.i,version:anterior.v});
  };
  const pie=nodo('div',null,'pie-duelo');
  const pronostico=nodo('div',null,'pronostico-duelo');pronostico.id='pronosticoDuelo';
- const resultado=nodo('div',estado.ultimo?.mensaje??'', 'resultado-duelo');
- if(estado.ultimo)resultado.dataset.resultado=estado.ultimo.gano?'victoria':'derrota';
- resultado.id='resultadoDuelo';resultado.setAttribute('role','status');
- pie.append(pronostico,resultado,lanzar);der.append(pie);
+ pie.append(pronostico,lanzar);der.append(pie);
  actualizarSeleccion();
 }
 function actualizarSeleccion(){
@@ -185,44 +243,37 @@ function actualizarSeleccion(){
  const reloj=Boolean(integrado&&e?.hasta&&p.relojes>0);
  const disponible=Boolean(e)&&!e.hasta&&s.vida>0&&!s.dormida&&!cansada;
  b.disabled=!disponible&&!reloj;
- b.textContent=reloj?'Usar Reloj Cronotiempo (×'+p.relojes+')':'Combatir';
- const mensaje=reloj?'Regenerar solo esta casilla':cansada?'Necesitas '+D.COSTE+' de energía':s.vida<=0||s.dormida?'La criatura no puede combatir':disponible?D.estimar(s,e.rivales):'';
+ b.textContent=reloj?'Usar Cronotiempo (×'+p.relojes+')':'Combatir';
+ const mensaje=reloj?'Renueva este encuentro':s.vida<=0?'Tu criatura está muerta':s.dormida?'Tu criatura está durmiendo':cansada?'Necesitas '+D.COSTE+' de energía':disponible?D.estimar(s,e.rivales):'';
  pronostico.replaceChildren(nodo('span',mensaje),nodo('span',disponible?'Coste: '+D.COSTE+' energía':''));
  pronostico.dataset.riesgo=mensaje;
  pronostico.hidden=!mensaje;
  for(const f of $('cartelera').querySelectorAll('[data-slot]'))f.setAttribute('aria-pressed',String(Boolean(cita)&&Number(f.dataset.slot)===cita.i));
 }
 function pintar(){
- if(integrado){
-  const res=puente.leer(window);
-  if(res)p=G.avanzar(res,Date.now());
- }else{
-  p=G.avanzar(p,Date.now());
-  const d=D.actualizar(p.duelo,relojDuelo());if(d!==p.duelo){p.duelo=d;guardar()}
- }
- $('ch').textContent=p.chatarra.toLocaleString('es-ES')+' Chatarra';$('pc').textContent=p.pc.toLocaleString('es-ES')+' PerriCoins';
- pintarMapa();pintarPanel();pintarTienda();if(seccion==='duelo')pintarDuelo();
+ const estado=puente.leer(window);
+ if(estado)p=G.avanzar(estado,Date.now());
+ if(seccion==='huerto'){pintarMapa();pintarPanel()}
+ if(seccion==='tienda')pintarTienda();
+ if(seccion==='duelo')pintarDuelo();
 }
-function cambiar(next){
- seccion=next;
- for(const [k,id] of [['huerto','verHuerto'],['tienda','verTienda'],['duelo','verDuelo']]){
-  $(k).hidden=k!==seccion;$(id).setAttribute('aria-pressed',String(k===seccion));
- }
- $('aviso').textContent='';pintar();
-}
-$('verHuerto').onclick=()=>cambiar('huerto');
-$('verTienda').onclick=()=>cambiar('tienda');
-$('verDuelo').onclick=()=>cambiar('duelo');
-for(const b of document.querySelectorAll('[data-min]'))b.onclick=()=>respuesta({accion:'demo-avanzar',minutos:Number(b.dataset.min)});
-$('ciclo').onclick=()=>respuesta(accion('demo-ciclo'));
-if(integrado&&['huerto','tienda','duelo'].includes(modoLocal))cambiar(modoLocal);else pintar();
-let pulso=0;
+pintar();
+let pulso=0,dueloActual=p.duelo;
 setInterval(()=>{
- if(seccion!=='duelo'){if(++pulso%4===0&&!document.activeElement?.closest?.('section'))pintar();return}
- const q=D.actualizar(p.duelo,relojDuelo());
- if(q!==p.duelo){if(integrado)pintar();else{p.duelo=q;guardar();pintarDuelo()}return}
- for(const aviso of $('cartelera').querySelectorAll('.espera-duelo')){
-  const e=p.duelo.encuentros[Number(aviso.closest('[data-slot]').dataset.slot)];
-  aviso.textContent=contar(e.hasta-relojDuelo());
+ // The parent refreshes expired cooldowns from the actual account.
+ const recibido=puente.leer(window);
+ if(seccion==='duelo'&&recibido?.duelo&&recibido.duelo!==dueloActual){
+  dueloActual=recibido.duelo;
+  if(cita&&dueloActual.encuentros[cita.i]?.version!==cita.v)cita=null;
+  pintar();return;
+ }
+ if(seccion==='huerto'&&++pulso%4===0){
+  const siguiente=G.avanzar(recibido??p,Date.now());
+  const marca=a=>[estado(a),a.tipo,porcentaje(a.agua,G.DEP),Math.floor(100*a.progreso/G.TOTAL),tiempoCultivo(G.TOTAL-a.progreso)].join();
+  if(!dialogoParcela.open&&p.parcelas.some((a,i)=>marca(a)!==marca(siguiente.parcelas[i]))){p=siguiente;pintarMapa()}
+ }
+ if(seccion==='duelo')for(const el of $('cartelera').querySelectorAll('.espera-duelo')){
+  const e=p.duelo.encuentros[Number(el.closest('[data-slot]').dataset.slot)];
+  el.textContent=contar(e.hasta-relojDuelo());
  }
 },1000);

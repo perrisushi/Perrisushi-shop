@@ -21,3 +21,9 @@ body.game-immersive {overflow:hidden;background:#101010}
  .game-immersive .game-rotate-hint {position:absolute;z-index:2;bottom:calc(var(--game-safe-bottom) + 8px);left:44px;right:44px;display:block;margin:0;padding:6px;text-align:center;color:#ddd;background:#101010;font:12px/1.35 Arial,sans-serif;pointer-events:none}
  .game-immersive .game-card > .original-game {height:calc(100% - var(--game-safe-top) - var(--game-safe-bottom) - 42px)}
 }
+/* PerriPet fits the landscape drawing inside the available safe viewport;
+   after starting it uses the game's own close/back controls. */
+.game-immersive .game-card--perripet > .original-game {
+ left:var(--game-safe-left);width:calc(100% - var(--game-safe-left) - var(--game-safe-right))
+}
+.game-immersive .game-card--perripet.perripet-iniciado > .modal-head {display:none}

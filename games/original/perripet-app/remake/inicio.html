@@ -8,7 +8,7 @@ button{color:inherit;cursor:pointer;font:inherit}
 button:focus-visible{outline:3px solid #fff4d5;outline-offset:4px}
 .help,.close{display:grid;place-items:center;border-radius:50%;border:2px solid #e7ae56;background:linear-gradient(#553927,#29241f);box-shadow:0 0 0 2px #24170e,inset 0 0 0 2px #7f522d,0 3px 4px #0e0e0d;line-height:1;font-family:Georgia,serif;font-weight:900}
 .help:hover,.close:hover{background:#715232;color:#fff}
-.help{position:absolute;right:3.05%;top:5%;width:clamp(34px,4.35cqw,65px);aspect-ratio:1;font-size:clamp(21px,3cqw,44px)}
+.help{position:absolute;right:max(50px,3.05%);top:5%;width:clamp(34px,4.35cqw,65px);aspect-ratio:1;font-size:clamp(21px,3cqw,44px)}
 dialog{background:linear-gradient(#212f32,#172425);color:inherit;position:absolute;inset:0;margin:auto;width:min(67%,730px);max-width:calc(100% - 24px);max-height:calc(100% - 18px);overflow:auto;border:3px solid #d59c48;border-radius:10px;padding:clamp(13px,3.3cqw,41px);box-shadow:0 0 0 3px #553820,inset 0 0 0 2px #634c34,0 14px 40px #000b}
 dialog::backdrop{background:#08131bc7}
 h1{font:900 clamp(18px,3.4cqw,44px)/1.1 Georgia,serif;letter-spacing:-.02em;color:#ffdd93;margin:0 36px .48em 0}
@@ -26,7 +26,7 @@ h1{font:900 clamp(18px,3.4cqw,44px)/1.1 Georgia,serif;letter-spacing:-.02em;colo
 <a href="#jugar" class="start" aria-label="Iniciar"></a>
 <button class="help" type="button" aria-label="Ayuda de PerriPet" aria-haspopup="dialog" aria-controls="ayuda" aria-expanded="false">?</button>
 <dialog id="ayuda" aria-labelledby="ayuda-titulo">
-<form method="dialog"><button class="close" type="submit" aria-label="Cerrar ayuda" autofocus>×</button></form>
+<button class="close" type="button" aria-label="Cerrar ayuda" autofocus>×</button>
 <h1 id="ayuda-titulo">¿De qué va PerriPet?</h1>
 <ul class="rows">
 <li><strong>Cría.</strong> Incuba un huevo y alimenta a tu criatura.</li>
@@ -36,6 +36,6 @@ h1{font:900 clamp(18px,3.4cqw,44px)/1.1 Georgia,serif;letter-spacing:-.02em;colo
 </ul>
 </dialog>
 </main>
-<script src="inicio.js" defer></script>
+<script src="inicio.js?v=2" defer></script>
 
 </html>

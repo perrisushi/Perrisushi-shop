@@ -1,4 +1,5 @@
 const petRemake = require('./pet-remake/acciones.cjs');
+const petShop = require('./pet-remake/tienda.cjs');
 const petStats = require('./pet-remake/estadisticas.cjs');
 const petSpecial = require('./pet-remake/especiales.cjs');
 const crypto = require("node:crypto");
@@ -3911,7 +3912,8 @@ async function getPerriPetInventory(nick) {
 }
 
 async function savePerriPetInventory(nick, inventory) {
-  const rows = PERRIPET_ITEM_IDS.map((itemId) => ({
+  const extraOwned = petRemake.itemList.filter(x => x.nuevo && toNumber(inventory[x.itemId]) > 0).map(x => x.itemId);
+  const rows = [...PERRIPET_ITEM_IDS, ...extraOwned].map((itemId) => ({
       nick: normalizeNick(nick),
       item_id: itemId,
       quantity: Math.min(999999999, toNumber(inventory[itemId])),
@@ -3943,7 +3945,7 @@ async function getPerriPetRpgInventory(nick) {
   );
 }
 
-async function publicShopPerriPetState(sessionToken) {
+async function publicShopPerriPetState(sessionToken, saveEdition) {
   const sessionResult = await requireSession(sessionToken);
   if (!sessionResult.ok) return sessionResult;
   return withNickLock(sessionResult.nick, async () => {
@@ -3957,11 +3959,21 @@ async function publicShopPerriPetState(sessionToken) {
   if (!storedPerriPetInventory.hasRows && storedState.snapshot) {
     perriPetInventory = await savePerriPetInventory(sessionResult.nick, perriPetInventoryFromSnapshot(storedState.snapshot));
   }
-  if (storedState.legacy) {
+  const restart = saveEdition === 2 && storedState.snapshot?.pet?.remakeSaveVersion !== 2;
+  if (storedState.legacy && !restart) {
     inventory.chatarra = Math.max(toNumber(inventory.chatarra), toNumber(storedState.snapshot?.pet?.scrap));
     await saveInventory(sessionResult.nick, inventory);
   }
-  const snapshot = applyPerriPetInventoryToSnapshot(storedState.snapshot || { version: 1, pet: {}, farm: {}, encounters: [] }, perriPetInventory);
+  // Reset only the save. Inventory is read (or migrated if it was never
+  // separated from the legacy save) before the old progress is replaced.
+  const bornAt = Date.now();
+  const freshSave = {version: 1, farm: {}, encounters: [], pet: {
+    remakeSaveVersion: 2, hasActiveCreature: true, stage: "egg", level: 1,
+    experience: 0, hp: null, bornAt, updatedAt: bornAt, eggHatchesAt: bornAt + 3600000,
+    capsules: storedState.snapshot?.pet?.capsules
+  }};
+  const snapshot = applyPerriPetInventoryToSnapshot(restart ? freshSave :
+    (storedState.snapshot || { version: 1, pet: {}, farm: {}, encounters: [] }), perriPetInventory);
   const serverRevision = String(snapshot.pet?.serverRevision || crypto.randomUUID());
   snapshot.pet = {
     ...snapshot.pet,
@@ -3972,7 +3984,7 @@ async function publicShopPerriPetState(sessionToken) {
     rpgInventory,
     testFundsGrantVersion: 1
   };
-  if (storedState.legacy || storedState.snapshot?.pet?.serverRevision !== serverRevision) {
+  if (restart || storedState.legacy || storedState.snapshot?.pet?.serverRevision !== serverRevision) {
     await savePerriPetStateRow(sessionResult.nick, snapshot);
   }
   return {
@@ -4023,6 +4035,32 @@ async function publicShopPerriPetRemake(sessionToken, petAction) {
         gems:toNumber(inventory.polvoGema),polvoGema:toNumber(inventory.polvoGema),
         perriCoins:toNumber(inventory.pc),scrap:toNumber(inventory.chatarra),
         revision,perriPetInventory:stock.inventory,rpgInventory:await getPerriPetRpgInventory(nick)
+      }};
+    }
+    if (['comprar-cuidado','comprar-equipo'].includes(petAction?.accion)) {
+      const equipment = await getPerriPetRpgInventory(nick);
+      const purchase = petShop.compra({input:petAction,items:stock.inventory,balances:sharedInventory,
+        equipo:equipment,preciosRpg:PERRIPET_RPG_SHOP_PRICES,idsRpg:PERRIPET_RPG_ITEM_IDS});
+      if (!purchase.ok) return purchase;
+      const isEquipment = purchase.moneda === 'chatarra';
+      const inventory = await patchInventoryFields(nick,{[purchase.moneda]:purchase.saldo});
+      await upsertRow(isEquipment?'shop_rpg_inventory':'shop_perripet_inventory',{
+        nick,item_id:purchase.id,quantity:purchase.cantidad,updated_at:nowIso()
+      },"nick,item_id",{returning:"minimal"});
+      const owned = {...stock.inventory};
+      if (isEquipment) equipment[purchase.clave]=purchase.cantidad;
+      else owned[purchase.id]=purchase.cantidad;
+      const revision=crypto.randomUUID();
+      const resolved=petRemake.resolver({snapshot:stored.snapshot,owned,balances:inventory,input:{accion:'ver'},
+        now:Date.now(),stats:petStats.estadisticas(stored.snapshot.pet)});
+      if (!resolved.ok) return resolved;
+      const snapshot=applyPerriPetInventoryToSnapshot(resolved.snapshot,owned);
+      Object.assign(snapshot.pet,{serverRevision:revision,coins:toNumber(inventory.polvoGema),
+        perriCoins:toNumber(inventory.pc),scrap:toNumber(inventory.chatarra),rpgInventory:equipment});
+      await savePerriPetStateRow(nick,snapshot);
+      return {ok:true,estado:resolved.estado,snapshot,inventory,mensaje:purchase.mensaje,shared:{
+        gems:toNumber(inventory.polvoGema),perriCoins:toNumber(inventory.pc),scrap:toNumber(inventory.chatarra),
+        revision,perriPetInventory:owned,rpgInventory:equipment
       }};
     }
     const result = petRemake.resolver({
@@ -4300,6 +4338,9 @@ async function publicShopPerriPetSave(sessionToken, snapshot) {
     rpgInventory: syncedRpgInventory,
     testFundsGrantVersion: 1
   };
+  // The edition is server-owned; an older tab must not unset it.
+  delete safeSnapshot.pet.remakeSaveVersion;
+  if (previousPet?.remakeSaveVersion === 2) safeSnapshot.pet.remakeSaveVersion = 2;
   safeSnapshot.savedAt = Date.now();
   delete safeSnapshot.syncBase;
 
@@ -6738,7 +6779,7 @@ async function handleShopAction(payload) {
     case "publicShopPerriPetRemake":
       return publicShopPerriPetRemake(payload.sessionToken, payload.petAction);
     case "publicShopPerriPetState":
-      return publicShopPerriPetState(payload.sessionToken);
+      return publicShopPerriPetState(payload.sessionToken, payload.saveEdition);
     case "publicShopPerriPetSave":
       return publicShopPerriPetSave(payload.sessionToken, payload.snapshot);
     case "publicShopConsumeSpecialItem":

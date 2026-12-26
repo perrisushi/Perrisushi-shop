@@ -43,6 +43,7 @@ function resolver({snapshot,owned,balances,input,now,stats,rng=Math.random}) {
  const r=accion==='ver'?{ok:true,estado:state,mensaje:''}:Core.hacer(pet,state,now,input,rng);
  if(!r.ok)return {ok:false,error:'perripet_action_unavailable',mensaje:r.mensaje};
  const s=r.estado;
+ s.gemas=obtener(balances,'polvoGema');
  const e=r.pet??pet;
  const after={...farm,seeds:s.semillas.verde,redSeeds:s.semillas.roja,purpleFruits:s.frutos.verde,yellowFruits:s.frutos.roja,
   plotUnlockItems:s.parcelasGuardadas,goldenWateringCans:s.dorada,plots:s.parcelas.map(a=>({
