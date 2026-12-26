@@ -1,0 +1,32 @@
+<!doctype html><html data-pw2-pet-child lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PerriPet · La granja</title><link rel="stylesheet" href="estilo.css">
+<main>
+<header><div class="marca"><span>PERRIPET <small> / REMAKE</small></span><h1>La granja</h1></div><div class="saldos"><span id="ch"></span><span id="pc"></span></div></header>
+<nav aria-label="Secciones de PerriPet"><button id="volverPet" hidden>Volver a la mascota</button><button id="verHuerto" aria-pressed="true">Huerto</button><button id="verTienda" aria-pressed="false">Tienda del granjero</button><button id="verDuelo" aria-pressed="false">Duelo</button></nav>
+<section id="huerto" class="rejilla">
+<div id="mapa" role="group" aria-label="Mapa del huerto"></div>
+<aside id="panel" aria-label="Acciones de la parcela"></aside>
+</section>
+<section id="tienda" class="tienda-escena" hidden>
+<div class="mostrador">
+ <div class="pizarra" aria-label="Pizarra del granjero">
+  <div class="pizarra-menu" role="group" aria-label="Comprar o vender">
+   <button id="verComprar" type="button" aria-controls="ventas" aria-pressed="true">Comprar</button>
+   <button id="verVender" type="button" aria-controls="ventas" aria-pressed="false">Vender</button>
+  </div>
+  <div id="ventas" aria-label="Productos"></div><button id="tiendaClasica" type="button" hidden>Equipo y consumibles</button>
+ </div>
+ <img class="granjero" src="arte/farm_shop_farmer-1.webp" alt="Granjero">
+
+</div>
+</section>
+<section id="duelo" aria-label="Duelo" hidden>
+ <div class="arena">
+  <div id="combatiente"></div>
+  <div id="cartelera"></div>
+ </div>
+ <div id="dueloPruebas" hidden><label>Criatura de prueba <select id="demoCriatura"><option value="carnalia">Carnalia</option><option value="floralia">Floralia</option></select></label><button id="demoHora">Adelantar 1 h de duelos</button></div>
+</section>
+<p id="aviso" role="status" aria-live="polite"></p>
+<details><summary>Controles de la prueba</summary><p>El huerto usa los tiempos del juego antiguo. Adelanta el reloj para probar el crecimiento sin esperar 24 horas.</p><div class="prueba"><button data-min="15">+15 min</button><button data-min="30">+30 min</button><button id="ciclo">Completar cultivo con riego de prueba</button></div></details>
+</main><script src="granja.js"></script><script src="duelo.js"></script><script src="vista.js"></script>
+</html>

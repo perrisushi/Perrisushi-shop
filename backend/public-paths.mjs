@@ -9,7 +9,7 @@ export function gamePath(path){
  return path;
 }
 export function gameHtml(html,casillas){
- if(html.includes('data-perriland')||html.includes('data-perruleta'))return html;
+ if(html.includes('data-perriland')||html.includes('data-perruleta')||/<html\b[^>]*\sdata-pw2-pet-child(?:\s|>)/i.test(html))return html;
  html=html.replace(/<script src="\.\/ui-layout-editor\.js[^\"]*"><\/script>/g,'');
  if(!html.includes('data-pw2-game'))html=html.replace(/<html\b/i,'<html data-pw2-game');
  if(!html.includes('src="/src/game-bridge.js"'))html=html.replace('</head>','<script src="/src/game-bridge.js"></script></head>');

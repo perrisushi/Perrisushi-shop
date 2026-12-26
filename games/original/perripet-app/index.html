@@ -5,10 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f7f1e7" />
     <title>PerriPet</title>
-    <script type="module" crossorigin src="/perripet-app/assets/perripet.js?v=20261004-5"></script>
+    <script type="module" crossorigin src="/perripet-app/assets/perripet.js?v=remake-online-1"></script>
     <link rel="stylesheet" crossorigin href="/perripet-app/assets/perripet.css?v=20261004-5">
   </head>
   <body class="perripet-embedded">
-    <div id="root"></div>
+    <div id="root" inert></div>
+    <iframe id="perripet-portada" src="/perripet-app/remake/inicio.html" title="Inicio de PerriPet" style="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:10000;background:#0b141a"></iframe>
+    <script defer src="/perripet-app/remake/portada-host.js"></script>
   </body>
 </html>

@@ -1,3 +1,6 @@
+const petRemake = require('./pet-remake/acciones.cjs');
+const petStats = require('./pet-remake/estadisticas.cjs');
+const petSpecial = require('./pet-remake/especiales.cjs');
 const crypto = require("node:crypto");
 
 const SUPABASE_URL = String(process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
@@ -57,7 +60,8 @@ const INVENTORY_KEYS = [
   "bolsaGemas",
   "bolsaEspecial",
   "bolsaChatarra",
-  "cajitaArmas"
+  "cajitaArmas",
+  "revivirPet"
 ];
 
 const SPECIAL_ITEM_KEYS = new Set([
@@ -77,6 +81,8 @@ const SPECIAL_REWARD_ITEMS = [
   { key: "pocionDivina", label: "Poción divina", image: "./assets/objetos-especiales/pocion-divina.png" },
   { key: "relojCronotiempo", label: "Reloj Cronotiempo", image: "./assets/objetos-especiales/reloj-cronotiempo.png" }
 ];
+
+const PERRIPET_REVIVE_REWARD = { key: "revivirPet", label: "Revivir Pet", image: "./assets/objetos-especiales/revivir-pet.png" };
 
 const REWARD_CONTAINER_ITEMS = {
   bolsaGemas: { label: "Bolsa de Gemas", image: "./assets/objetos-especiales/bolsa-gemas.png" },
@@ -2340,7 +2346,7 @@ function buildInventoryReward(kind, quantity) {
     };
   }
 
-  const specialItem = SPECIAL_REWARD_ITEMS.find((entry) => entry.key === kind);
+  const specialItem = (kind === "revivirPet" ? PERRIPET_REVIVE_REWARD : SPECIAL_REWARD_ITEMS.find((entry) => entry.key === kind));
   if (specialItem) {
     return {
       kind,
@@ -2354,8 +2360,9 @@ function buildInventoryReward(kind, quantity) {
   return null;
 }
 
-function buildRandomSpecialItemReward() {
-  const selectedItem = SPECIAL_REWARD_ITEMS[randomInt(0, SPECIAL_REWARD_ITEMS.length - 1)] || SPECIAL_REWARD_ITEMS[0];
+function buildRandomSpecialItemReward(includeRevive = false) {
+  const pool = includeRevive ? [...SPECIAL_REWARD_ITEMS, PERRIPET_REVIVE_REWARD] : SPECIAL_REWARD_ITEMS;
+  const selectedItem = pool[randomInt(0, pool.length - 1)] || pool[0];
   return selectedItem ? buildInventoryReward(selectedItem.key, 1) : null;
 }
 
@@ -3815,7 +3822,7 @@ async function getPerriPetStoredState(nick) {
 
 function emptyPerriPetInventory() {
   return {
-    ...Object.fromEntries(PERRIPET_ITEM_IDS.map((itemId) => [itemId, 0])),
+    ...Object.fromEntries([...PERRIPET_ITEM_IDS, ...petRemake.itemList.filter(x => x.nuevo).map(x => x.itemId)].map((itemId) => [itemId, 0])),
     "watering-can-normal": 1
   };
 }
@@ -3843,7 +3850,8 @@ function perriPetInventoryFromSnapshot(snapshot) {
     "loot-bear-claw": toNumber(loot.bearClaw),
     "loot-bear-hide": toNumber(loot.bearHide),
     "loot-dragon-horn": toNumber(loot.dragonHorn),
-    "loot-gold-chest": toNumber(loot.goldChest)
+    "loot-gold-chest": toNumber(loot.goldChest),
+    ...Object.fromEntries(petRemake.itemList.filter(x => x.nuevo).map(x => [x.itemId, toNumber(loot[x.saveKey])]))
   };
 }
 
@@ -3864,7 +3872,8 @@ function applyPerriPetInventoryToSnapshot(snapshot, inventory) {
     bearClaw: toNumber(inventory["loot-bear-claw"]),
     bearHide: toNumber(inventory["loot-bear-hide"]),
     dragonHorn: toNumber(inventory["loot-dragon-horn"]),
-    goldChest: toNumber(inventory["loot-gold-chest"])
+    goldChest: toNumber(inventory["loot-gold-chest"]),
+    ...Object.fromEntries(petRemake.itemList.filter(x => x.nuevo).map(x => [x.saveKey, toNumber(inventory[x.itemId])]))
   };
   safeSnapshot.pet = {
     ...pet,
@@ -3909,7 +3918,7 @@ async function savePerriPetInventory(nick, inventory) {
       updated_at: nowIso()
     }));
   await upsertRow("shop_perripet_inventory", rows, "nick,item_id", { returning: "minimal" });
-  return Object.fromEntries(PERRIPET_ITEM_IDS.map((itemId) => [itemId, toNumber(inventory[itemId])]));
+  return Object.fromEntries(Object.keys(emptyPerriPetInventory()).map((itemId) => [itemId, toNumber(inventory[itemId])]));
 }
 
 async function savePerriPetStateRow(nick, snapshot) {
@@ -3984,6 +3993,66 @@ async function publicShopPerriPetState(sessionToken) {
   });
 }
 
+// Entered through createGames, inside the existing authenticated PostgreSQL transaction,
+ // with the shared economy advisory lock and this player's inventory row locked.
+async function publicShopPerriPetRemake(sessionToken, petAction) {
+  const sessionResult = await requireSession(sessionToken);
+  if (!sessionResult.ok) return sessionResult;
+  return withNickLock(sessionResult.nick, async () => {
+    const nick = sessionResult.nick;
+    const [stored, sharedInventory, stock] = await Promise.all([
+      getPerriPetStoredState(nick), getInventory(nick), getPerriPetInventory(nick)
+    ]);
+    if (!stored.snapshot || stored.legacy || !stock.hasRows) {
+      return {ok:false,error:"perripet_state_not_ready"};
+    }
+    if (petAction?.accion === 'especial') {
+      const k = petAction.tipo;
+      if (!['revivirPet','incubadoraMejorada','gemaExperiencia'].includes(k)
+          || Object.keys(petAction).some(x => !['accion','tipo'].includes(x))) {
+        return {ok:false,error:'invalid_perripet_action'};
+      }
+      if (toNumber(sharedInventory[k]) < 1) return {ok:false,error:'item_not_owned'};
+      const pet = petSpecial.especial(stored.snapshot.pet,k,Date.now());
+      if (!pet) return {ok:false,error:'perripet_action_unavailable'};
+      const inventory = await patchInventoryFields(nick,{[k]:toNumber(sharedInventory[k])-1});
+      const revision = crypto.randomUUID();
+      const snapshot = {...stored.snapshot,pet:{...pet,serverRevision:revision}};
+      await savePerriPetStateRow(nick,snapshot);
+      return {ok:true,snapshot,inventory,shared:{
+        gems:toNumber(inventory.polvoGema),polvoGema:toNumber(inventory.polvoGema),
+        perriCoins:toNumber(inventory.pc),scrap:toNumber(inventory.chatarra),
+        revision,perriPetInventory:stock.inventory,rpgInventory:await getPerriPetRpgInventory(nick)
+      }};
+    }
+    const result = petRemake.resolver({
+      snapshot: stored.snapshot, owned: stock.inventory, balances: sharedInventory,
+      input: petAction, now: Date.now(), stats:petStats.estadisticas(stored.snapshot.pet)
+    });
+    if (!result.ok) return result;
+    const changes = Object.entries(result.itemChanges).map(([itemId,quantity]) => ({
+      nick, item_id:itemId, quantity, updated_at:nowIso()
+    }));
+    if (changes.length) await upsertRow("shop_perripet_inventory",changes,"nick,item_id",{returning:"minimal"});
+    const inventory = Object.keys(result.balanceChanges).length
+      ? await patchInventoryFields(nick,result.balanceChanges) : sharedInventory;
+    const perriPetInventory = {...stock.inventory,...result.itemChanges};
+    const revision = crypto.randomUUID();
+    applyPerriPetInventoryToSnapshot(result.snapshot,perriPetInventory);
+    Object.assign(result.snapshot.pet,{
+      serverRevision:revision,
+      coins:toNumber(inventory.polvoGema),perriCoins:toNumber(inventory.pc),scrap:toNumber(inventory.chatarra)
+    });
+    await savePerriPetStateRow(nick,result.snapshot);
+    return {ok:true,estado:result.estado,mensaje:result.mensaje,snapshot:result.snapshot,
+      inventory,shared:{
+        gems:toNumber(inventory.polvoGema),polvoGema:toNumber(inventory.polvoGema),
+        perriCoins:toNumber(inventory.pc),scrap:toNumber(inventory.chatarra),
+        revision,perriPetInventory,rpgInventory:await getPerriPetRpgInventory(nick)
+      }};
+  });
+}
+
 function getVerifiedPerriPetHarvests(previousSnapshot, incomingSnapshot) {
   const previousPlots = Array.isArray(previousSnapshot?.farm?.plots) ? previousSnapshot.farm.plots : [];
   const incomingPlots = Array.isArray(incomingSnapshot?.farm?.plots) ? incomingSnapshot.farm.plots : [];
@@ -4049,6 +4118,22 @@ async function publicShopPerriPetSave(sessionToken, snapshot) {
   };
   const currentPerriPetState = await getPerriPetInventory(sessionResult.nick);
   const currentPerriPetInventory = currentPerriPetState.inventory;
+  // Farm and duel have exactly one writer. A stale/partial autosave cannot sell
+  // items or turn an absent field into a zero balance on initial hydration.
+  if (safeSnapshot.remake === true || previousSnapshot?.encounters?.some(e => Number.isSafeInteger(e?.remakeVersion))) {
+    safeSnapshot.farm = previousSnapshot?.farm ?? {};
+    safeSnapshot.encounters = previousSnapshot?.encounters ?? [];
+    const existingItems = applyPerriPetInventoryToSnapshot({
+      pet: {...previousSnapshot?.pet}, farm:{...safeSnapshot.farm}
+    },currentPerriPetInventory);
+    safeSnapshot.pet = {...safeSnapshot.pet,lootInventory:existingItems.pet.lootInventory};
+    safeSnapshot.farm=existingItems.farm;
+    if (safeSnapshot.syncBase?.perriPetInventory) {
+      for (const id of PERRIPET_ITEM_IDS)
+        if (/^(?:loot|seed|fruit|plot|watering)-/.test(id))
+          safeSnapshot.syncBase.perriPetInventory[id]=toNumber(currentPerriPetInventory[id]);
+    }
+  }
   const incomingPet = safeSnapshot.pet && typeof safeSnapshot.pet === "object" ? safeSnapshot.pet : {};
   const previousPet = previousSnapshot?.pet && typeof previousSnapshot.pet === "object" ? previousSnapshot.pet : null;
   const syncBase = safeSnapshot.syncBase && typeof safeSnapshot.syncBase === "object" ? safeSnapshot.syncBase : null;
@@ -4438,7 +4523,7 @@ async function publicShopOpenRewardContainer(sessionToken, itemKey, openId) {
       }
 
       if (normalizedItemKey === "bolsaEspecial") {
-        const reward = buildRandomSpecialItemReward();
+        const reward = buildRandomSpecialItemReward(true);
         const rewardEntry = Object.entries(reward?.inventoryDelta || {})[0];
         if (!reward || !rewardEntry || !INVENTORY_KEYS.includes(rewardEntry[0])) {
           return { ok: false, error: "special_reward_unavailable", inventory };
@@ -6650,6 +6735,8 @@ async function handleShopAction(payload) {
       return publicShopGetProfile(payload.sessionToken);
     case "publicShopRpgState":
       return publicShopRpgState(payload.sessionToken);
+    case "publicShopPerriPetRemake":
+      return publicShopPerriPetRemake(payload.sessionToken, payload.petAction);
     case "publicShopPerriPetState":
       return publicShopPerriPetState(payload.sessionToken);
     case "publicShopPerriPetSave":

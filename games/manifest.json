@@ -35,7 +35,7 @@
     },
     {
       "path": "games/original/perripet-app/index.html",
-      "sha256": "37c609329a6a5e84feee99115a0c0c8deb8292b38c9f7dad8e3784fa604f0cc7"
+      "sha256": "f8fbb40d028b8540e7fe6a52c912cb95ec41296012fb93df8209d0b8fa8ddfb3"
     },
     {
       "path": "games/original/perripet-app/perri-mascota.png",
@@ -827,7 +827,7 @@
     },
     {
       "path": "games/original/perripet-app/assets/perripet.js",
-      "sha256": "96adb01a861ca649afb6c3b15d923e2712d3256d1807e013c444558462b2b22b"
+      "sha256": "f0f104623e1930732773847c937eccbcbbfc99385a79df2f60358c28b50e3c54"
     },
     {
       "path": "games/original/perriduelos-app/app.js",
@@ -1712,6 +1712,274 @@
     {
       "path": "games/perriland/assets/extras/moneda-pc.png",
       "sha256": "5173ed0547fff3c5e1391ebaa56aad4d9aa7f01e1d5cf441d66c8e895776cf02"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/duelo-aguijon-zarzas.webp",
+      "sha256": "b68293b9477dbb1ce0868cbde97cc163fec24c612f468134cf7d4c2e62ff9856"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/duelo-bellota.webp",
+      "sha256": "7b367c365ba8c1a4c9d0d1ff98a01d7baa67e0efa52b6b417c7ccf6120cf4581"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/duelo-caparazon-cobrizo.webp",
+      "sha256": "bdefe3b0a4b9f13a9857ef26fcf308a26d4399b30137188b8f0996e53bb2f552"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/duelo-cofre-normal.webp",
+      "sha256": "5fcb777835f1dbd1e7faafc5c933b825db1e840c844993036876bb89bd9deb4c"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/duelo-cofre-oro.webp",
+      "sha256": "335caac1eba970011e6112b30411f407059aecc6d80a1b55116bd7016409f344"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/duelo-cuerno-dragon.webp",
+      "sha256": "52a5c460c79d2203eaca5cd8621e578d3d2b42db3aaaf0d4b5b4adb8dad8c715"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/duelo-escama-hidra.webp",
+      "sha256": "de0fc9ed98605ad7c28e53d09ff6eeb0f42d957da0d9dfc9e9931be3c79371e2"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/duelo-espada-rota.webp",
+      "sha256": "df9014a36e27400ced439a36c12eccaebb4e693b6bd36b0f6772a9ba3d642b2e"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/duelo-garra-oso.webp",
+      "sha256": "2ba49ad9178ee208a70c9d31f6a9ffaab878383835aef38893110fd268be3f73"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/duelo-gel-musgoso.webp",
+      "sha256": "3a795d43d52e4bb97ce98a7fca026d1c7235ddc87d7dfeec3f5dab8f512e24d2"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/duelo-gota-cieno.webp",
+      "sha256": "b4f9506be8feebf0c4ed72f0f4b8bf4520d804769c7b19ac56da136a87aafd67"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/duelo-hilo-umbral.webp",
+      "sha256": "211c652f35ab82129055e63c0f2b3a779bb8eb2ba4c4ab1525e6c40ba23b6201"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/duelo-membrana-brezal.webp",
+      "sha256": "480dd19dc0b8640a0c837807e0358bcb809bd38e8212e39641c84eae415e7b03"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/duelo-nucleo-piedra.webp",
+      "sha256": "ac0b382e27bb739fb73020978a29c80d0f1c1ca1dc75043364cd16ab14fd2bdb"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/duelo-paja-embrujada.webp",
+      "sha256": "ea78524e4308c0c0ca9ac543c6b68f93d8aa764ecd7e6c1bac6f3eb08c66d544"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/duelo-piel-oso.webp",
+      "sha256": "ef4a2e18daaf7ff023255295a4250608751a7916242cece5710554a15308a564"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/duelo-raiz-chillona.webp",
+      "sha256": "35af743d6b6573fbe691611a22ec420e7e85f2e498074fb858f1ab53bb31ceae"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/duelo-velo-espectral.webp",
+      "sha256": "7ea989b0ad4e2c24487c0606ec4650982522e271e1bad4df08410781624d1a10"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/farm_crops_green-mature.webp",
+      "sha256": "79fd005ce9083c7b38a0a9416ceaee3ac542fed8eb857204da62d9f3e5ae0a26"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/farm_crops_green-sprout-1.webp",
+      "sha256": "9eb52d08688ea43b7893fdc500f2f3bded0e0e682b475a3afeb5f2f9c613178e"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/farm_crops_green-young.webp",
+      "sha256": "bef05a00eba04589b9ecb550263894f3e9a42475f6f4eb2b3bd260e79cc10a78"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/farm_crops_red-mature.webp",
+      "sha256": "cca23c4181cc1c3bf84edace1e97b67ea8aaafc0ddad47389b352ea566568a7e"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/farm_crops_red-sprout-1.webp",
+      "sha256": "b05489bc9aef84dd01a069496fae7deeb7d915bd749b47ef51380922c9e2f95d"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/farm_crops_red-young.webp",
+      "sha256": "4e13dc58b068cf4cd0120b44adc8e4dde4920b227f619c13d0cb03c7f2d9ffb6"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/farm_crops_seed-green.webp",
+      "sha256": "8a0efdbf8f23feb85aaed6b86c2bd0e38b90530ea4ad167706b215addb469e2f"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/farm_crops_seed-red.webp",
+      "sha256": "c305da90e1a7be2f83ac883550708a1a00558ec6f3708c9154f8b0870aa8f5de"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/farm_granja-v2.webp",
+      "sha256": "bc8c3c34b7cae0e3001e3bbf207cece01fc266d4df4d8c4d216be3b16ecc4ae9"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/farm_granja-v4.webp",
+      "sha256": "f35ca8d5ca78c6f73855e4705f1ca1d9b6c11e7be29fc8e729ee1f1ff35ab4c6"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/farm_locked-plot.webp",
+      "sha256": "3392efee598dcaa2278d57b7b149954f0d2b6bacdcdf985de7cd974549856b7f"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/farm_shop-v4.webp",
+      "sha256": "6a13d5baa554889e7e5570bb5065ceb9d0517162710527372b5014f8652f2af2"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/farm_shop_background.webp",
+      "sha256": "c1c656dd87babbc692055d697e18626cef718319accae24a3c9035d2082b6951"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/farm_shop_counter-front.webp",
+      "sha256": "d6f1dd06a97517261fe146703ec6fee88f8c2355fc9631a4e6f8be50a6d6bcbf"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/farm_shop_farmer-1.webp",
+      "sha256": "b87069b34f225337c020cc4f5d1337ac4e73ad9ce82edb2d85a7056981a3bf16"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/farm_watering-can-gold-v2.webp",
+      "sha256": "e6ac6682b3d2c4eb718222d61adc6f340c9bbf1fd8c769bd448bc31fef93794e"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/farm_watering-can-v2.webp",
+      "sha256": "b1d533f4804f70df612dd23de95724e63ae97b97d904af0a9acc17e5c1ae999d"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/items_agua-divina.webp",
+      "sha256": "aeea07ca64b0391bd284f6979e2696ebbf6b4b40568e47d72ae1306d1249e753"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/items_frutos-amarillos.webp",
+      "sha256": "c2baadcab3b0a56f6c98c30dfae4625dff8a5d15f22a6fb75589136b7c356faf"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/items_frutos-morados.webp",
+      "sha256": "e13a0926c6a8ef4ea30a52a94f372de786375adafe9c782d5191305acd77762b"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/tienda-nueva-movil.webp",
+      "sha256": "2d6027f3447917acaffd2f884cf179b13ffa53425189e9d2ed8b020c2e40328a"
+    },
+    {
+      "path": "games/original/perripet-app/remake/arte/tienda-nueva-pc.webp",
+      "sha256": "e85685763576ec64d640505808c5927727a17825c200cefa6f0ce33812540221"
+    },
+    {
+      "path": "games/original/perripet-app/remake/duelo/arana.webp",
+      "sha256": "26d0cabd094faf449698771c722518f9892830b152826e43de9872d758a45315"
+    },
+    {
+      "path": "games/original/perripet-app/remake/duelo/bear.webp",
+      "sha256": "44ae2946147f49d12dd3edaa7a8fdcac6c7daf806ce67b99fde9960868b6cd10"
+    },
+    {
+      "path": "games/original/perripet-app/remake/duelo/carnalia.webp",
+      "sha256": "fb2cf93996ebf54616e06546b93de561d6aaa5c6a9726ca404ae60dff9b6c3e0"
+    },
+    {
+      "path": "games/original/perripet-app/remake/duelo/claro-v2.webp",
+      "sha256": "201a41357f3773bdec7c9f532e4b9f71ff3fd9b68a37515af47b66ebd822241c"
+    },
+    {
+      "path": "games/original/perripet-app/remake/duelo/claro.webp",
+      "sha256": "345d83d9ff23dca6f6fa8ca1489a9f9d23b23888f9a513323b007f91b7f4db3f"
+    },
+    {
+      "path": "games/original/perripet-app/remake/duelo/dragon.webp",
+      "sha256": "0ad225ead4f7beeea2f1a93f8b2ceac1ce84c87f9697e215fc780f96e7189397"
+    },
+    {
+      "path": "games/original/perripet-app/remake/duelo/escarabajo.webp",
+      "sha256": "0cf2a2c53be6e8dab29f19a55791783162096bb77565653e4336374ef1d84cb8"
+    },
+    {
+      "path": "games/original/perripet-app/remake/duelo/espantapajaros.webp",
+      "sha256": "4cdc6104f37cae578d4ea1aad770c30404efed7fe86b9aa0d9595ba5fa3e0103"
+    },
+    {
+      "path": "games/original/perripet-app/remake/duelo/espectro.webp",
+      "sha256": "c241d9d6672a7e834b2c20039f75bd024799c6f19b3ce9ea978bf2d0ced7b726"
+    },
+    {
+      "path": "games/original/perripet-app/remake/duelo/floralia.webp",
+      "sha256": "40e3c5dad7549e3b31a1226eeba276488b841cabba590a154a3351a3420a69ff"
+    },
+    {
+      "path": "games/original/perripet-app/remake/duelo/goblin.webp",
+      "sha256": "3b0c563154055a493225b08e4701ec9c11a3d956cf44d7ffe3f81945b0ab4bbd"
+    },
+    {
+      "path": "games/original/perripet-app/remake/duelo/golem.webp",
+      "sha256": "f463ab69a20cb53cef0adc1f43c596b2fdb3be5d4f05cceaee494a3ddff00da7"
+    },
+    {
+      "path": "games/original/perripet-app/remake/duelo/hidra.webp",
+      "sha256": "b23776bbabf05c39ac272b252450648d89556dbda040c7edab7f9d585cb88bd1"
+    },
+    {
+      "path": "games/original/perripet-app/remake/duelo/mandragora.webp",
+      "sha256": "7baf15750a42d02fc0fdee99ad822b6dc9961d56bfb9ac0ec999e1074657fa0f"
+    },
+    {
+      "path": "games/original/perripet-app/remake/duelo/manticora.webp",
+      "sha256": "c2b86063e9a23137e63b5f2391ea0005ddffef28b9a8cf7498f1e832a5d6cc70"
+    },
+    {
+      "path": "games/original/perripet-app/remake/duelo/murcielago.webp",
+      "sha256": "21e15be83b52ca488ec264203f085a0caa855d558d69ec0b3f9a62ef9707935b"
+    },
+    {
+      "path": "games/original/perripet-app/remake/duelo/musgolimo.webp",
+      "sha256": "89110aed5bb80cbe4f791c19a355aea05fd92f750855d9e7786521f24ce6cedd"
+    },
+    {
+      "path": "games/original/perripet-app/remake/duelo/sapo.webp",
+      "sha256": "07c38982dcde60fc47b321bdfafc476852f5bd127cca9cd8f215477143551dd3"
+    },
+    {
+      "path": "games/original/perripet-app/remake/duelo.js",
+      "sha256": "32460648da29cfa8f2b14c50b60835cab505b11bed4d680a551a4c507fc025b8"
+    },
+    {
+      "path": "games/original/perripet-app/remake/estilo.css",
+      "sha256": "bbd58df5991fd3deea82f993ecdb8c6bd2cb69e5020d1f377577da5f581d9ff4"
+    },
+    {
+      "path": "games/original/perripet-app/remake/granja.js",
+      "sha256": "99cfa26fca13c1444428c43a53098aa8da31431df8cdd9919f80a86009bf1ad9"
+    },
+    {
+      "path": "games/original/perripet-app/remake/index.html",
+      "sha256": "c1f848be90fff823739bed1e1b839c1a30d1539a34951bf7dbdea941f81f5f90"
+    },
+    {
+      "path": "games/original/perripet-app/remake/inicio.html",
+      "sha256": "f8a17a025e8ba12c9c4e3bd9a7a7a7ae16c031ab091a2ec77dc0c6cd01779171"
+    },
+    {
+      "path": "games/original/perripet-app/remake/inicio.js",
+      "sha256": "0f8bc5f6434e93c0446e9ff1a5e6b1f6140192d62da23dad2704a4b7aeb3b731"
+    },
+    {
+      "path": "games/original/perripet-app/remake/portada-host.js",
+      "sha256": "f13d23b28fb301b6e096250a4b48a09e91a01975323c6bc340ac75800b397329"
+    },
+    {
+      "path": "games/original/perripet-app/remake/portada.png",
+      "sha256": "865b34804742fbfd6219764e316d07ecace1eedef6ffa66c07c1490a7d7eec12"
+    },
+    {
+      "path": "games/original/perripet-app/remake/vista.js",
+      "sha256": "ba462f0752f2f6587e1e0e214332b9455ef2f4f9bfc0a30d6e0760b6ff84bb2e"
     }
   ]
 }
