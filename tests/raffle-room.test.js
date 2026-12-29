@@ -38,6 +38,8 @@ test('sala v4: inscripción propia, administración, sorteo solo con inscritos e
   assert.equal((await s.roomView(ana)).participants,undefined);
   await change(admin,'assign',{nick:'ivan',tickets:2});
   assert.equal((await s.roomView(admin)).total,4);
+  assert.deepEqual((await s.roomView(ana,true)).entrants,[{nick:'ana',tickets:2},{nick:'ivan',tickets:2}]);
+  assert.equal((await s.roomView(ana)).entrants,undefined);
   await change(admin,'remove',{nick:'ana'});
   await assert.rejects(change(ana,'self',{tickets:1}),x=>x.code==='room_removed');
   assert.equal((await s.roomView(admin)).count,1);
@@ -46,9 +48,12 @@ test('sala v4: inscripción propia, administración, sorteo solo con inscritos e
   await assert.rejects(draw(),x=>x.code==='room_still_open');
   await change(admin,'close');
   await assert.rejects(change(ivan,'self',{tickets:1}),x=>x.code==='raffle_closed');
-  const winner=await draw();
+  await assert.rejects(s.execute(admin,{game:'v4',action:'draw',operationId:randomUUID(),confirmed:true,expectedRoundId:randomUUID()}),x=>x.code==='raffle_state');
+  const winner=await s.execute(admin,{game:'v4',action:'draw',operationId:randomUUID(),confirmed:true,expectedRoundId:id});
   assert.equal(winner.totalTickets,2);
   assert.equal((await s.roomView(vic)).winner,'ivan');
+  assert(winner.winnerTicket>=1&&winner.winnerTicket<=2);
+  const final=await s.roomView(ivan,true);assert.equal(final.winnerTicket,winner.winnerTicket);assert(Number.isFinite(Date.parse(final.drawAt)));assert.deepEqual(final.entrants,[{nick:'ivan',tickets:2}]);
   assert.deepEqual((await db.query('SELECT * FROM public.shop_inventories ORDER BY nick')).rows,before);
  }finally{await db.close()}
 });

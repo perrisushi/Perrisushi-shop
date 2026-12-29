@@ -11,7 +11,7 @@ import {authenticateTraditional,authDiagnostic} from './traditional-auth.mjs';
 import {oauthToken} from './google-auth.mjs';
 import {matchesPassword} from './security.mjs';
 import {digest,sessionKey,cookieToken,csrfFor,equalText,RateLimiter} from './security.mjs';
-export function createBackend({repository,economy,games,perriland,perruletas,google,administration,moderation,community,news,legalPublished=false,publicOrigin='http://127.0.0.1:4173',sessionStore='memory',allowSessionWrites=false,production=false,now=Date.now,sessionTtlMs=SESSION_TTL_MS,csrfSecret,proxySecret,onMetric=()=>{},onAuthDiagnostic=()=>{}}={}){
+export function createBackend({repository,economy,games,perriland,perruletas,google,administration,moderation,community,news,legalPublished=false,publicOrigin='http://127.0.0.1:4173',sessionStore='memory',allowSessionWrites=false,production=false,now=Date.now,sessionTtlMs=SESSION_TTL_MS,csrfSecret,proxySecret,onMetric=()=>{},onAuthDiagnostic=()=>{},onRaffleRoomChanged=()=>{}}={}){
  if(proxySecret&&proxySecret.length<32)throw Error('Proxy secret too short');
  const origin=validatePublicOrigin(publicOrigin);
  if(production&&(new URL(origin).protocol!=='https:'||sessionStore!=='supabase'||!allowSessionWrites))throw Error('Production requires HTTPS and approved persistent sessions');
@@ -200,14 +200,14 @@ export function createBackend({repository,economy,games,perriland,perruletas,goo
     if(req.method==='GET'){send(200,await perruletas.roomView(user));return}
     if(req.method!=='POST')fail(405,'method_not_allowed');
     if(!equalText(req.headers['x-csrf-token'],csrfFor(user.token,csrfSecret)))fail(403,'csrf_invalid');
-    send(200,await perruletas.roomChange(user,await jsonBody(req)));return;
+    const result=await perruletas.roomChange(user,await jsonBody(req));send(200,result);Promise.resolve().then(()=>onRaffleRoomChanged(user)).catch(()=>{});return;
    }
    if(route.startsWith('/api/perruletas/admin/')){
     if(!perruletas?.configured)fail(503,'perruletas_unavailable');
     if(route==='/api/perruletas/admin/action'){
      if(req.method!=='POST'||url.searchParams.size)fail(405,'method_not_allowed');
      if(!equalText(req.headers['x-csrf-token'],csrfFor(user.token,csrfSecret)))fail(403,'csrf_invalid');
-     send(200,await perruletas.execute(user,await jsonBody(req)));return;
+     const body=await jsonBody(req),result=await perruletas.execute(user,body);send(200,result);if(body.game==='v4'&&['draw','newRound','setPrize','correct'].includes(body.action))Promise.resolve().then(()=>onRaffleRoomChanged(user)).catch(()=>{});return;
     }
     if(req.method!=='GET')fail(405,'method_not_allowed');
     if(route==='/api/perruletas/admin/state'&&url.searchParams.size===1&&url.searchParams.has('game')){send(200,await perruletas.readAdmin(user,url.searchParams.get('game')));return;}

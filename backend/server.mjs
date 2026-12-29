@@ -64,7 +64,9 @@ assertPerrilandConfiguration({enabled:process.env.PW2_PERRILAND_ENABLED==='true'
 const perriland=createPerriland({pool:gamePool,moderation,obsKey:process.env.PW2_PERRILAND_OBS_KEY,enabled:process.env.PW2_PERRILAND_ENABLED==='true'&&sources.projectMatch!=='different'&&sources.keyProjectMatch!=='different'});
 const perruletas=createPerruletas({pool:gamePool,moderation,schemaReady:wheelSchemaReady,obsKeys:{v4:process.env.PW2_PERRULETA_V4_OBS_KEY,classic:process.env.PW2_PERRULETA_CLASSIC_OBS_KEY}});
 const news=createNews({pool:gamePool,moderation,sourceCompatible:sources.projectMatch!=='different'&&sources.keyProjectMatch!=='different'});
-const handler=createBackend({repository,economy,games,perriland,perruletas,google,administration,moderation,community,news,legalPublished:legal.enabled,publicOrigin:configuredOrigin,sessionStore:process.env.SESSION_STORE??'memory',production,allowSessionWrites,proxySecret:process.env.PERRIWEB_PROXY_SECRET, ...(production?{csrfSecret:process.env.CSRF_SECRET}:{csrfSecret:authSecret}),onAuthDiagnostic:event=>console.log(JSON.stringify(event)),onMetric:metric=>{if(process.env.BACKEND_METRICS==='true')console.log(JSON.stringify(metric))}});
+let raffleLobby;
+const raffleMeta=room=>({count:room.count,total:room.total,phase:room.phase,prize:room.prize,winner:room.winner,drawAt:room.drawAt,winnerTicket:room.winnerTicket,entrants:room.entrants});
+const handler=createBackend({onRaffleRoomChanged:async user=>{if(!raffleLobby||!perruletas.configured)return;const room=await perruletas.roomView(user,true);raffleLobby.publishMeta(room.id,raffleMeta(room));},repository,economy,games,perriland,perruletas,google,administration,moderation,community,news,legalPublished:legal.enabled,publicOrigin:configuredOrigin,sessionStore:process.env.SESSION_STORE??'memory',production,allowSessionWrites,proxySecret:process.env.PERRIWEB_PROXY_SECRET, ...(production?{csrfSecret:process.env.CSRF_SECRET}:{csrfSecret:authSecret}),onAuthDiagnostic:event=>console.log(JSON.stringify(event)),onMetric:metric=>{if(process.env.BACKEND_METRICS==='true')console.log(JSON.stringify(metric))}});
 const site=serveSite({authenticate:async req=>{
  const user=await handler.authenticate(req);if(user&&moderation.enabled){const path=new URL(req.url,'http://local').pathname;const scope=gameScopeFromPath(path);if(scope){const role=scope==='PerriLand'&&user.nick==='Perrisushi'?await repository.adminAccess(user.nick):null;if(role?.is_admin!==true)await moderation.service(scope)}}return user;
 },authorizeAdmin:async req=>{const user=await handler.authenticate(req);if(!user)return false;const role=await repository.adminAccess(user.nick);return role?.is_admin===true&&role.active!==false;}});
@@ -76,12 +78,12 @@ const server=http.createServer((req,res)=>{
  if(canonical){res.writeHead(307,{'Location':canonical,'Cache-Control':'no-store'});res.end();return}
  return site(req,res);
 });
-const raffleLobby=createRaffleLobbyGateway({origin:configuredOrigin,proxyCheck:req=>!process.env.PERRIWEB_PROXY_SECRET||equalText(req.headers['x-perriweb-proxy-secret'],process.env.PERRIWEB_PROXY_SECRET),authorize:async req=>{
+raffleLobby=createRaffleLobbyGateway({origin:configuredOrigin,proxyCheck:req=>!process.env.PERRIWEB_PROXY_SECRET||equalText(req.headers['x-perriweb-proxy-secret'],process.env.PERRIWEB_PROXY_SECRET),authorize:async req=>{
  const user=await handler.authenticate(req);if(!user||!perruletas.configured)return null;
- await moderation?.service('raffles');const room=await perruletas.roomView(user);
+ await moderation?.service('raffles');const room=await perruletas.roomView(user,true);
  if(!room.admin&&(room.own.entered<=0||room.own.removed||room.phase==='standby'))return null;
  const profile=(await gamePool.query('SELECT to_jsonb(p) AS profile FROM public.shop_profiles p WHERE nick=$1',[user.nick])).rows[0]?.profile??{};
- return {id:user.nick,nick:user.nick,roundId:room.id,admin:room.admin,tickets:room.own.entered,composition:normalizedComposition({...profile,nick:user.nick},room.admin),meta:{count:room.count,total:room.total,phase:room.phase,prize:room.prize,winner:room.winner}};
+ return {id:user.nick,nick:user.nick,roundId:room.id,admin:room.admin,tickets:room.own.entered,composition:normalizedComposition({...profile,nick:user.nick},room.admin),meta:raffleMeta(room)};
 }});
 server.on('upgrade',(req,socket,head)=>raffleLobby.accept(req,socket,head));
 perriland.attach(server,{authenticate:handler.authenticate,origin:configuredOrigin,proxySecret:process.env.PERRIWEB_PROXY_SECRET});

@@ -173,7 +173,7 @@ export function createPerruletas({pool, moderation, obsKeys = {}, schemaReady = 
       JOIN public.pw2_perruleta_progress p ON p.round_id=$1 AND p.user_id=u.id
     WHERE l.entered>0 AND p.direct_tickets+p.pc_tickets+p.fragment_ticket::int>0 ORDER BY lower(u.nick),u.id`,[r.id])).rows;
   }
-  async function roomView(user) {
+  async function roomView(user,includeDisplay=false) {
     return transaction(user,false,async c=>{
       const r=await round(c,'v4'),phase=await roomPhase(c,r);
       const admin=(await c.query('SELECT is_admin FROM public.shop_access WHERE nick=$1',[user.nick])).rows[0]?.is_admin===true;
@@ -185,7 +185,8 @@ export function createPerruletas({pool, moderation, obsKeys = {}, schemaReady = 
         WHERE u.nick=$2`,[r.id,user.nick])).rows[0]??{available:0,entered:0,removed:false};
       const participants=phase==='standby'?[]:await roomParticipants(c,r);
       const winner=r.winner_user_id?(await c.query('SELECT nick FROM public.pw2_perruleta_users WHERE id=$1',[r.winner_user_id])).rows[0]?.nick:null;
-      return {id:r.id,title:r.title,prize:r.prize,phase:r.status==='active'?phase:'finished',admin,own:{...own,entered:Math.min(own.entered,own.available)},count:participants.length,total:participants.reduce((n,x)=>n+x.tickets,0),winner: winner??null,...(admin?{participants}:{})};
+      const winnerTicket=includeDisplay&&winner?(await c.query("SELECT (details->'result'->>'winnerTicket')::int AS ticket FROM public.pw2_perruleta_audit WHERE round_id=$1 AND action='draw' ORDER BY id DESC LIMIT 1",[r.id])).rows[0]?.ticket??null:null;
+      return {id:r.id,title:r.title,prize:r.prize,phase:r.status==='active'?phase:'finished',admin,own:{...own,entered:Math.min(own.entered,own.available)},count:participants.length,total:participants.reduce((n,x)=>n+x.tickets,0),winner: winner??null,...(includeDisplay?{drawAt:winner?r.closed_at:null,winnerTicket,entrants:participants.map(({nick,tickets})=>({nick,tickets:Number(tickets)}))}:{}),...(admin?{participants}:{})};
     },true);
   }
   async function roomChange(user,body){
@@ -247,18 +248,19 @@ export function createPerruletas({pool, moderation, obsKeys = {}, schemaReady = 
         await c.query('UPDATE public.pw2_perruleta_rounds SET selected_user_id=$1 WHERE id=$2', [selected?.id??null,r.id]);
         result={ok:true,selectedUserId:selected?.id??null};
       } else if (action === 'draw') {
-        if (game !== 'v4' || body.confirmed !== true) fail(400, 'invalid_request');
+        if (game !== 'v4' || body.confirmed !== true || (body.expectedRoundId!==undefined&&!UUID.test(body.expectedRoundId))) fail(400, 'invalid_request');
+        if(body.expectedRoundId!==undefined&&body.expectedRoundId!==r.id)fail(409,'raffle_state');
         const pending = (await c.query('SELECT 1 FROM public.pw2_perruleta_spins WHERE game=$1 AND awarded_at IS NULL', [game])).rows[0];
         if (pending) fail(409, 'spin_pending');
         const phase=await roomPhase(c,r);
-        if(phase==='open')fail(409,'room_still_open');
+        if(phase==='open'||body.expectedRoundId!==undefined&&phase!=='closed')fail(409,'room_still_open');
         const participants=phase==='closed'?await roomParticipants(c,r):(await c.query('SELECT user_id,direct_tickets+pc_tickets+fragment_ticket::int AS tickets FROM public.pw2_perruleta_progress WHERE round_id=$1 AND direct_tickets+pc_tickets+fragment_ticket::int>0 ORDER BY user_id', [r.id])).rows;
         const total = participants.reduce((sum,entry)=>sum+Number(entry.tickets),0);
         if (!total) fail(409, 'no_participants');
-        let ticket = randomInt(total),winner = null;
-        for (const entry of participants) { ticket -= Number(entry.tickets);if(ticket<0){winner=entry.user_id;break;} }
+        let ticket = randomInt(total),winner = null,winnerTicket=null;
+        for (const entry of participants) { const owned=Number(entry.tickets);ticket-=owned;if(ticket<0){winner=entry.user_id;winnerTicket=owned+ticket+1;break;} }
         await c.query("UPDATE public.pw2_perruleta_rounds SET winner_user_id=$1,status='closed',closed_at=now() WHERE id=$2", [winner,r.id]);
-        result={ok:true,winnerUserId:winner,totalTickets:total};
+        result={ok:true,winnerUserId:winner,winnerTicket,totalTickets:total};
       } else if (action === 'newRound') {
         if (body.confirmed !== true) fail(400, 'invalid_request');
         const pending = (await c.query('SELECT 1 FROM public.pw2_perruleta_spins WHERE game=$1 AND awarded_at IS NULL', [game])).rows[0];
