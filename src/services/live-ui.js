@@ -94,7 +94,7 @@ export function renderLiveRaffles(){
   ${canFuse?`<aside class="raffle-fragments"><img src="./public/assets/objeto-mini-sorteo.png" alt="" loading="lazy"><div><strong>Boleto extra</strong><p>Ya puedes unir tus fragmentos.</p></div><button type="button" class="textured-button pw04-shop-cta" data-economy="fragments">Unir 3 fragmentos → boleto extra</button></aside>`:''}
   ${s.status!=='ready'?stateNotice(s):''}
  </div><div id="raffle-room-panel" role="tabpanel" aria-labelledby="raffle-room-tab" data-raffle-panel="room" tabindex="0" hidden>
-  <div class="raffle-intro"><h2>Sala del sorteo</h2>${s.events?.mode==='v4'?'':'<p>Consulta las inscripciones y los resultados.</p>'}</div>
+  ${s.events?.mode==='v4'?'':'<div class="raffle-intro"><h2>Sala del sorteo</h2><p>Consulta las inscripciones y los resultados.</p></div>'}
   ${renderRaffleEvents(s.events)}
  </div></section>`;
 }
@@ -103,17 +103,16 @@ function renderWheelRound(data){
  const r=data.wheelRound;
  const status=data.maintenance?`<p role="status">${escapeText(data.message||'Sorteos está en mantenimiento.')}</p>`:'';
  if(!r)return `<div class="raffle-events">${status}<p>No hay sorteos disponibles.</p></div>`;
- const total=r.direct+r.purchased+r.chest,active=r.status==='active';
  return `<div class="raffle-events">${status}<article>
   <h2>${escapeText(r.title||'Sorteo mensual')}</h2>
-  <p class="raffle-event-status" data-state="${active?'open':'closed'}">${active?'En curso':'Ronda cerrada'}</p>
-  <p class="raffle-event-entries">Tus boletos <strong>${total} / 7</strong></p>
-  <dl class="raffle-ticket-sources">
-   <div><dt>Perruleta</dt><dd>${r.direct} / 3</dd></div>
-   <div><dt>Comprados en la web</dt><dd>${r.purchased} / 3</dd></div>
-   <div><dt>Fragmentos de cofres</dt><dd>${r.chest} / 1</dd></div>
-  </dl>
-  ${active?'<p class="raffle-auto-entry">Tus boletos cuentan automáticamente. No tienes que inscribirte.</p>':''}
+  <section class="raffle-enrolment" data-raffle-room aria-label="Inscripción al sorteo"><p role="status">Cargando inscripción…</p></section>
+  <details class="raffle-ticket-breakdown"><summary>De dónde vienen mis boletos</summary>
+   <dl class="raffle-ticket-sources">
+    <div><dt>Perruleta</dt><dd>${r.direct} / 3</dd></div>
+    <div><dt>Comprados en la web</dt><dd>${r.purchased} / 3</dd></div>
+    <div><dt>Fragmentos de cofres</dt><dd>${r.chest} / 1</dd></div>
+   </dl>
+  </details>
  </article></div>`;
 }
 

@@ -2,7 +2,9 @@ import {createNews} from './news.mjs';
 import {assertPerrilandConfiguration} from './perriland/configuration.mjs';
 import {createPerriland} from './perriland/index.mjs';
 import {createPerruletas} from './perruletas.mjs';
-import {installedCosmetics} from './cosmetics.mjs';
+import {installedCosmetics,normalizedComposition} from './cosmetics.mjs';
+import {createRaffleLobbyGateway} from './raffle-lobby/room-gateway.mjs';
+import {equalText} from './security.mjs';
 import {gameScopeFromPath} from './service-scopes.mjs';
 import {createCommunity} from './community.mjs';
 import {EDITABLE_RESOURCES} from './administration.mjs';
@@ -74,8 +76,16 @@ const server=http.createServer((req,res)=>{
  if(canonical){res.writeHead(307,{'Location':canonical,'Cache-Control':'no-store'});res.end();return}
  return site(req,res);
 });
+const raffleLobby=createRaffleLobbyGateway({origin:configuredOrigin,proxyCheck:req=>!process.env.PERRIWEB_PROXY_SECRET||equalText(req.headers['x-perriweb-proxy-secret'],process.env.PERRIWEB_PROXY_SECRET),authorize:async req=>{
+ const user=await handler.authenticate(req);if(!user||!perruletas.configured)return null;
+ await moderation?.service('raffles');const room=await perruletas.roomView(user);
+ if(!room.admin&&(room.own.entered<=0||room.own.removed||room.phase==='standby'))return null;
+ const profile=(await gamePool.query('SELECT to_jsonb(p) AS profile FROM public.shop_profiles p WHERE nick=$1',[user.nick])).rows[0]?.profile??{};
+ return {id:user.nick,nick:user.nick,roundId:room.id,admin:room.admin,tickets:room.own.entered,composition:normalizedComposition({...profile,nick:user.nick},room.admin),meta:{count:room.count,total:room.total,phase:room.phase,prize:room.prize,winner:room.winner}};
+}});
+server.on('upgrade',(req,socket,head)=>raffleLobby.accept(req,socket,head));
 perriland.attach(server,{authenticate:handler.authenticate,origin:configuredOrigin,proxySecret:process.env.PERRIWEB_PROXY_SECRET});
 server.requestTimeout=15000;server.headersTimeout=10000;server.maxHeadersCount=32;
 server.listen(Number(process.env.PORT??process.env.BACKEND_PORT??4177),production?'0.0.0.0':'127.0.0.1',()=>{console.log(JSON.stringify({event:'auth_connection_configuration',...connectionDiagnostics({supabaseUrl:process.env.SUPABASE_URL,databaseUrl:process.env.DATABASE_URL,serviceKey:process.env.SUPABASE_SERVICE_ROLE_KEY})}));console.log(`PerriWeb: ${repository.configured?'configurado':'backend no configurado'}; sesiones ${process.env.SESSION_STORE??'memory'}`)});
 
-for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>{server.close();perriland.close().then(()=>{server.closeAllConnections();process.exit(0);},()=>{server.closeAllConnections();process.exit(1);});});
+for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>{server.close();Promise.all([perriland.close(),raffleLobby.close()]).then(()=>{server.closeAllConnections();process.exit(0);},()=>{server.closeAllConnections();process.exit(1);});});

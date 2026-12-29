@@ -34,7 +34,7 @@ export function createFrontendServer({apiTarget=process.env.API_TARGET??'http://
  });
  server.on('upgrade',(req,socket,head)=>{
   const observer=req.url==='/perriland/obs/socket';
-  if(!observer&&req.url!=='/perriland/socket'){socket.destroy();return;}
+  if(!observer&&req.url!=='/perriland/socket'&&req.url!=='/sorteo/sala/socket'){socket.destroy();return;}
   const headers={host:target.host};for(const key of ['cookie','origin','connection','upgrade','sec-websocket-key','sec-websocket-version','sec-websocket-protocol'])if(req.headers[key])headers[key]=req.headers[key];
   if(observer)delete headers.cookie;
   const upstream=http.request(new URL(req.url,target),{headers,timeout:10000});

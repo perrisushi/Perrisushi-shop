@@ -252,7 +252,59 @@ function selectRaffleTab(value,focus=false){
  const board=stage.querySelector('.raffle-board');if(!board||!['buy','room'].includes(value))return;selectedRaffleTab=value;
  board.querySelectorAll('[data-raffle-tab]').forEach(tab=>{const selected=tab.dataset.raffleTab===value;tab.setAttribute('aria-selected',String(selected));tab.tabIndex=selected?0:-1;if(selected&&focus)tab.focus()});
  board.querySelectorAll('[data-raffle-panel]').forEach(panel=>panel.hidden=panel.dataset.rafflePanel!==value);
+ if(value==='room')void loadRaffleRoom(board.querySelector('[data-raffle-room]'));
 }
+const raffleRoomErrors={raffle_closed:'Las inscripciones están cerradas.',raffle_state:'La ronda ha cambiado. Actualiza la sala.',insufficient_tickets:'La cuenta no tiene tantos boletos.',not_found:'No hay una cuenta activa con ese nick.',room_removed:'Administración ha retirado tu inscripción.',admin_required:'Esta acción es solo para administración.'};
+function paintRaffleRoom(el,r){
+ const open=r.phase==='open',qty=r.own.entered||r.own.available;
+ const button=(label,attr='')=>`<button type="button" class="textured-button" ${attr}>${label}</button>`;
+ const form=(op,html)=>`<form data-room-op="${op}">${html}</form>`;
+ const submit=label=>`<button class="textured-button" type="submit">${label}</button>`;
+ el.innerHTML=`
+ <div class="raffle-room-row"><strong>${({open:'Inscripciones abiertas',closed:'Inscripciones cerradas',finished:'Sorteo cerrado',standby:'Inscripciones aún no abiertas'})[r.phase]??''}</strong>${button('Actualizar','data-room-refresh')}</div>
+ ${r.prize?`<p>Premio: <strong>${escapeText(r.prize)}</strong></p>`:''}
+ ${r.winner?`<p>Ganador: <strong>${escapeText(r.winner)}</strong></p>`:''}
+ ${r.phase!=='standby'?`<p>${r.count} participantes · ${r.total} boletos inscritos</p><p>Tus boletos inscritos: <strong>${r.own.entered} de ${r.own.available}</strong></p>`:''}
+ ${open&&r.own.removed?'<p>Administración ha retirado tu inscripción.</p>':open&&r.own.available>0?form('self',`<label>Boletos <input type="number" inputmode="numeric" name="tickets" min="1" max="${r.own.available}" value="${qty}" required></label>${submit(r.own.entered?'Guardar boletos':'Unirme')}${r.own.entered?button('Retirar mis boletos','data-room-withdraw'):''}`):open?'<p>Necesitas al menos un boleto para unirte.</p>':''}
+ ${r.admin||r.own.entered>0?button('Entrar a la sala','data-room-enter'):''}
+ <p role="status" data-room-feedback></p>
+ ${r.admin&&r.phase!=='finished'?`<details class="raffle-room-admin" ${el.querySelector('details')?.open?'open':''}><summary>Administrar sala</summary>
+ <p>Asignar boletos no cambia el inventario. La extracción se hace desde Perruleta 4.0 al cerrar la sala.</p>
+ ${form(open?'close':'open',submit(open?'Cerrar inscripciones':r.phase==='closed'?'Reabrir inscripciones':'Abrir inscripciones'))}
+ ${open?form('assign',`<label>Nick registrado <input name="nick" required maxlength="100" autocomplete="off"></label><label>Boletos <input type="number" inputmode="numeric" name="tickets" min="1" max="7" value="1" required></label>${submit('Añadir o cambiar')}`):''}
+ ${r.participants?.length?`<ul class="raffle-room-list">${r.participants.map(x=>`<li><span><strong>${escapeText(x.nick)}</strong> · ${x.tickets}</span>${open?form('remove',`<input type="hidden" name="nick" value="${escapeText(x.nick)}">${submit('Quitar')}`):''}</li>`).join('')}</ul>`:''}
+ </details>`:''}`;
+ el.dataset.roomId=r.id;
+}
+async function loadRaffleRoom(el){
+ if(!el||!el.isConnected||el.dataset.loading==='yes')return;
+ const epoch=sessionEpoch;el.dataset.loading='yes';
+ try{const r=await api.getRaffleRoom();if(el.isConnected&&epoch===sessionEpoch)paintRaffleRoom(el,r)}
+ catch(e){if(el.isConnected&&epoch===sessionEpoch){el.innerHTML='<p role="status">No se pudo cargar la sala.</p><button type="button" class="textured-button" data-room-refresh>Reintentar</button>';}}
+ finally{delete el.dataset.loading}
+}
+async function changeRaffleRoom(el,op,data,button){
+ if(!el?.dataset.roomId||el.dataset.busy==='yes')return;
+ el.dataset.busy='yes';button.disabled=true;
+ try{
+  await api.changeRaffleRoom({id:el.dataset.roomId,op,operationId:crypto.randomUUID(),...data});
+  if(op==='self'&&data.tickets>0){location.href='/games/raffle-lobby/index.html';return}
+  await loadRaffleRoom(el);
+  const a=el.querySelector('[data-room-feedback]');if(a)a.textContent=op==='self'?(data.tickets?'Inscripción guardada.':'Boletos retirados.'):op==='assign'?'Boletos asignados.':op==='remove'?'Inscripción retirada.':'Estado de la sala actualizado.';
+ }catch(e){const a=el.querySelector('[data-room-feedback]');if(a)a.textContent=raffleRoomErrors[e.code]??'No se pudo guardar. Vuelve a intentarlo.';}
+ finally{delete el.dataset.busy;button.disabled=false}
+}
+document.addEventListener('submit',e=>{
+ const f=e.target;if(!f.matches('[data-room-op]'))return;e.preventDefault();
+ const b=e.submitter??f.querySelector('button'),data=new FormData(f),op=f.dataset.roomOp;
+ const args={};if(['assign','self'].includes(op))args.tickets=Number(data.get('tickets'));if(['assign','remove'].includes(op))args.nick=String(data.get('nick'));
+ void changeRaffleRoom(f.closest('[data-raffle-room]'),op,args,b);
+});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-room-refresh],[data-room-withdraw],[data-room-enter]');if(!b)return;
+ const el=b.closest('[data-raffle-room]');if(b.hasAttribute('data-room-enter'))location.href='/games/raffle-lobby/index.html';else if(b.hasAttribute('data-room-refresh'))void loadRaffleRoom(el);
+ else void changeRaffleRoom(el,'self',{tickets:0},b);
+});
 
 const freshNews=()=>({items:[],current:null,next:null,canPublish:false,loading:false,error:null});
 let newsState=freshNews(),newsReadEpoch=0,newsEditor=null;

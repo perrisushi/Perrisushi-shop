@@ -15,6 +15,7 @@ files.push('src/sele-assistant-native.js','src/sele-assistant.css','src/home-not
 for(const folder of ['menu','sele','ui','notices'])for(const name of await readdir(resolve(root,'public/sele-assistant/assets',folder)))
  if(/^[\w-]+\.(?:png|gif)$/.test(name))files.push('public/sele-assistant/assets/'+folder+'/'+name);
 files.push(...JSON.parse(await readFile(resolve(root,'games/manifest.json'),'utf8')).files.map(f=>f.path));
+files.push('games/raffle-lobby/index.html','games/raffle-lobby/room-client.js','games/raffle-lobby/background.webp','games/raffle-lobby/perrilogo-catalog.js');
 files.push('games/perruletas/index.html','games/perruletas/admin.css','games/perruletas/admin.js','games/perruletas/web-game.js');
 files.push('games/perruletas/assets/perruleta-halo-premio.webp');
 for(const kind of ['v4','classic']){

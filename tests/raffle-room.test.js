@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {randomUUID} from 'node:crypto';
+import {PGlite} from '@electric-sql/pglite';
+import {createPerruletas} from '../backend/perruletas.mjs';
+import {sessionKey} from '../backend/security.mjs';
+
+test('sala v4: inscripción propia, administración, sorteo solo con inscritos e inventario intacto',async()=>{
+ const db=new PGlite();
+ try{
+  await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated;
+    CREATE TABLE public.shop_players(nick text PRIMARY KEY,active boolean NOT NULL DEFAULT true);
+    CREATE TABLE public.shop_access(nick text PRIMARY KEY,active boolean NOT NULL DEFAULT true,is_admin boolean NOT NULL DEFAULT false);
+    CREATE TABLE public.shop_public_users(nick text PRIMARY KEY);
+    CREATE TABLE public.shop_sessions(token text PRIMARY KEY,nick text,expires_at timestamptz);
+    CREATE TABLE public.shop_inventories(nick text PRIMARY KEY,boleto_sorteo1 integer NOT NULL DEFAULT 0,boleto_sorteo2 integer NOT NULL DEFAULT 0,mini_sorteo integer NOT NULL DEFAULT 0,updated_at timestamptz NOT NULL DEFAULT now());
+    CREATE TABLE public.shop_operations(nick text,action text);
+    INSERT INTO public.shop_players(nick) VALUES ('admin'),('ana'),('ivan'),('vic');
+    INSERT INTO public.shop_access(nick,is_admin) VALUES ('admin',true),('ana',false),('ivan',false),('vic',false);
+    INSERT INTO public.shop_public_users SELECT nick FROM public.shop_players;
+    INSERT INTO public.shop_inventories(nick,boleto_sorteo1) VALUES ('admin',0),('ana',2),('ivan',3),('vic',3);`);
+  await db.exec(await readFile(new URL('../sql/007-perruletas.sql',import.meta.url),'utf8'));
+  const [admin,ana,ivan,vic]=['admin','ana','ivan','vic'].map(nick=>({nick,token:nick.padEnd(43,'x')}));
+  for(const u of [admin,ana,ivan,vic])await db.query("INSERT INTO public.shop_sessions VALUES($1,$2,now()+interval '1 day')",[sessionKey(u.token),u.nick]);
+  const s=createPerruletas({pool:{connect:async()=>({query:(...args)=>db.query(...args),release(){}})},schemaReady:true});
+  const first=await s.roomView(ana), id=first.id, change=(who,op,args={})=>s.roomChange(who,{id,op,operationId:randomUUID(),...args});
+  const before=(await db.query('SELECT * FROM public.shop_inventories ORDER BY nick')).rows;
+  assert.equal(first.admin,false);assert.equal(first.phase,'standby');assert.equal(first.own.available,2);
+  await assert.rejects(change(ana,'open'),x=>x.code==='admin_required');
+  await assert.rejects(change(ana,'self',{tickets:2}),x=>x.code==='raffle_closed');
+  await change(admin,'open');
+  await assert.rejects(change(ana,'assign',{nick:'ivan',tickets:1}),x=>x.code==='admin_required');
+  await assert.rejects(change(ana,'self',{nick:'ivan',tickets:1}),x=>x.code==='invalid_request');
+  await assert.rejects(change(ana,'self',{tickets:3}),x=>x.code==='insufficient_tickets');
+  const op={id,op:'self',tickets:2,operationId:randomUUID()};await s.roomChange(ana,op);await s.roomChange(ana,op);
+  assert.equal((await s.roomView(ana)).own.entered,2);
+  assert.equal((await s.roomView(ana)).participants,undefined);
+  await change(admin,'assign',{nick:'ivan',tickets:2});
+  assert.equal((await s.roomView(admin)).total,4);
+  await change(admin,'remove',{nick:'ana'});
+  await assert.rejects(change(ana,'self',{tickets:1}),x=>x.code==='room_removed');
+  assert.equal((await s.roomView(admin)).count,1);
+  assert.equal((await s.roomView(vic)).own.entered,0);
+  const draw=()=>s.execute(admin,{game:'v4',action:'draw',operationId:randomUUID(),confirmed:true});
+  await assert.rejects(draw(),x=>x.code==='room_still_open');
+  await change(admin,'close');
+  await assert.rejects(change(ivan,'self',{tickets:1}),x=>x.code==='raffle_closed');
+  const winner=await draw();
+  assert.equal(winner.totalTickets,2);
+  assert.equal((await s.roomView(vic)).winner,'ivan');
+  assert.deepEqual((await db.query('SELECT * FROM public.shop_inventories ORDER BY nick')).rows,before);
+ }finally{await db.close()}
+});

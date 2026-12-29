@@ -3,7 +3,7 @@ import {resolve,extname} from 'node:path';
 import {createHash} from 'node:crypto';
 import {gzip as gzipCallback} from 'node:zlib';
 import {promisify} from 'node:util';
-import {publicPattern,wheelPattern,gamePath,gameHtml} from './public-paths.mjs';
+import {publicPattern,wheelPattern,raffleLobbyPattern,gamePath,gameHtml} from './public-paths.mjs';
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webp':'image/webp','.mp3':'audio/mpeg','.wav':'audio/wav','.png':'image/png','.gif':'image/gif','.jpg':'image/jpeg','.svg':'image/svg+xml','.json':'application/json','.woff2':'font/woff2'};
 const gzip=promisify(gzipCallback);
 export function serveSite({root=resolve(import.meta.dirname,'../dist'),authenticate=async()=>null,authorizeAdmin=async()=>false}={}){
@@ -27,7 +27,7 @@ export function serveSite({root=resolve(import.meta.dirname,'../dist'),authentic
   if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);res.end();return}
   let path;try{path=decodeURIComponent(new URL(req.url,'http://local').pathname)}catch{res.writeHead(400);res.end();return}
   if(path==='/')path='/index.html';
-  path=gamePath(path);const isGame=(await manifest).has(path)||wheelPattern.test(path);
+  path=gamePath(path);const isGame=(await manifest).has(path)||wheelPattern.test(path)||raffleLobbyPattern.test(path);
   if(!publicPattern.test(path)&&!isGame){res.writeHead(404);res.end();return}
   // Los recursos de PERRILAND son estáticos y no contienen identidad ni saldos.
   // El documento jugable exige sesión. OBS solo recibe estado tras validar su clave por WebSocket.

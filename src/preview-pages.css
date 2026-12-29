@@ -182,3 +182,25 @@ html:has(.pw04-inventory),body:has(.pw04-inventory) {height:100%;min-height:0;ov
  .content-board:has(.pw04-inventory) {--inventory-panel-max:540px}
 }
 .content-board:has(.pw04-inventory) .content-header {flex:none}
+
+/* Sala de sorteo: los controles quedan dentro de la misma vista. */
+.raffle-enrolment { margin-block-start:1rem; border-top:1px solid #d5ab6355; padding-block-start:.8rem; }
+.raffle-enrolment .raffle-room-row,.raffle-enrolment form,.raffle-enrolment li { display:flex; align-items:center; flex-wrap:wrap; gap:.45rem .8rem; }
+.raffle-enrolment .raffle-room-row,.raffle-enrolment li { justify-content:space-between; }
+.raffle-enrolment input:not([type=hidden]) { display:block; min-height:2.2rem; background:#211712; color:#fff1d2; border:1px solid #a87d45; border-radius:.3rem; padding:.25rem .45rem; }
+.raffle-enrolment input[type=number] { width:5rem; }
+.raffle-enrolment .raffle-room-admin { padding:.65rem; border:1px solid #a87d4577; border-radius:.4rem; }
+.raffle-enrolment summary { cursor:pointer; font-weight:700; color:#ffdf9a; }
+.raffle-enrolment .raffle-room-list { padding:0; list-style:none; max-height:13rem; overflow:auto; }
+.raffle-enrolment li { border-top:1px solid #d5ab6333; padding:.35rem 0; }
+.raffle-enrolment form { margin-block:.45rem; }
+.raffle-enrolment {margin-block-start:.45rem;padding-block-start:.55rem}
+.raffle-enrolment p {margin-block:.45rem}
+.raffle-enrolment form {align-items:end}
+.raffle-enrolment summary,.raffle-ticket-breakdown summary {color:#553019;font-weight:700;cursor:pointer}
+.raffle-ticket-breakdown {margin-block-start:.75rem;border-top:1px solid #73421e55;padding-top:.7rem}
+.raffle-enrolment .raffle-room-row button,.raffle-enrolment .raffle-room-list button {min-height:36px;padding:5px 13px;font-size:.92em;box-shadow:none}
+.raffle-enrolment .raffle-room-list {max-height:14rem;padding-bottom:4px;margin-block:.6rem 0}
+.raffle-enrolment .raffle-room-list form {margin:0}
+.raffle-enrolment .raffle-room-admin {background:#fff0c336;margin-top:.7rem}
+.raffle-enrolment .raffle-room-admin input:not([type=hidden]) {max-width:100%}

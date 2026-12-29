@@ -138,6 +138,8 @@ export function createApiClient({fetchImpl = globalThis.fetch, base = '/api', no
     getCacheEpoch:(...domains)=>[epoch,...domains.map(revision)].join(':'),
     getStore:()=>request('/store',{cacheMs:60_000}),getRaffleEvents:()=>request('/raffles'),getCommunity:({force=false}={})=>request('/community',{cacheMs:30_000,force}),
     buyProduct:async body=>{const before=revision('inventory');const result=await request('/store/buy',{method:'POST',body});if(revision('inventory')===before+2)applyPurchase(result);return result},registerRaffle:body=>request('/raffles/register',{method:'POST',body}),
+    getRaffleRoom:()=>request('/raffles/room'),
+    changeRaffleRoom:body=>request('/raffles/room',{method:'POST',body}),
     getNews:params=>request('/news',{params}),
     dismissNews:id=>request('/news/dismiss',{method:'POST',body:{id}}),
     publishNews:body=>request('/admin/news',{method:'POST',body}),

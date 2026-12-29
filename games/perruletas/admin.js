@@ -51,7 +51,7 @@ async function perform(action,extra={}) {
     const response=await fetch('/api/perruletas/admin/action',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({game,action,operationId:crypto.randomUUID(),...extra})});
     const result=await response.json();if(!response.ok)throw Error(result.error||'No se pudo guardar');
     await load();status('Cambio guardado.');
-  }catch(error){if(action==='selectUser'){userId=state?.selectedUser?.id??'';sendSelection()}status(error.message)}finally{busy=false;render()}
+  }catch(error){if(action==='selectUser'){userId=state?.selectedUser?.id??'';sendSelection()}status(({room_still_open:'Cierra primero las inscripciones en Sorteo → Sala Sorteo.',no_participants:'No hay boletos inscritos en este sorteo.'})[error.message]??error.message)}finally{busy=false;render()}
 }
 async function switchGame(next) {
   if(next===game)return;game=next;state=null;userId='';

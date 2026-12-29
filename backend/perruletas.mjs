@@ -159,6 +159,74 @@ export function createPerruletas({pool, moderation, obsKeys = {}, schemaReady = 
       return result;
     }, true);
   }
+  async function roomPhase(c, r) {
+    const row=(await c.query("SELECT action FROM public.pw2_perruleta_audit WHERE round_id=$1 AND action IN ('room-open','room-close') ORDER BY id DESC LIMIT 1",[r.id])).rows[0];
+    return row?.action==='room-open'?'open':row?.action==='room-close'?'closed':'standby';
+  }
+  async function roomParticipants(c,r){
+    return (await c.query(`WITH latest AS (
+      SELECT DISTINCT ON (user_id) user_id,(details->>'tickets')::int AS entered
+      FROM public.pw2_perruleta_audit WHERE round_id=$1 AND action='room-entry' ORDER BY user_id,id DESC
+    ), eligible AS (SELECT u.id,u.nick `+eligibleUsers+`)
+    SELECT u.id AS user_id,u.nick,least(l.entered,p.direct_tickets+p.pc_tickets+p.fragment_ticket::int) AS tickets
+    FROM latest l JOIN eligible u ON u.id=l.user_id
+      JOIN public.pw2_perruleta_progress p ON p.round_id=$1 AND p.user_id=u.id
+    WHERE l.entered>0 AND p.direct_tickets+p.pc_tickets+p.fragment_ticket::int>0 ORDER BY lower(u.nick),u.id`,[r.id])).rows;
+  }
+  async function roomView(user) {
+    return transaction(user,false,async c=>{
+      const r=await round(c,'v4'),phase=await roomPhase(c,r);
+      const admin=(await c.query('SELECT is_admin FROM public.shop_access WHERE nick=$1',[user.nick])).rows[0]?.is_admin===true;
+      const own=(await c.query(`SELECT coalesce(p.direct_tickets+p.pc_tickets+p.fragment_ticket::int,0) available,
+        coalesce((e.details->>'tickets')::int,0) entered,coalesce((e.details->>'removed')::boolean,false) removed
+        FROM public.pw2_perruleta_users u
+        LEFT JOIN public.pw2_perruleta_progress p ON p.user_id=u.id AND p.round_id=$1
+        LEFT JOIN LATERAL (SELECT details FROM public.pw2_perruleta_audit WHERE round_id=$1 AND user_id=u.id AND action='room-entry' ORDER BY id DESC LIMIT 1) e ON true
+        WHERE u.nick=$2`,[r.id,user.nick])).rows[0]??{available:0,entered:0,removed:false};
+      const participants=phase==='standby'?[]:await roomParticipants(c,r);
+      const winner=r.winner_user_id?(await c.query('SELECT nick FROM public.pw2_perruleta_users WHERE id=$1',[r.winner_user_id])).rows[0]?.nick:null;
+      return {id:r.id,title:r.title,prize:r.prize,phase:r.status==='active'?phase:'finished',admin,own:{...own,entered:Math.min(own.entered,own.available)},count:participants.length,total:participants.reduce((n,x)=>n+x.tickets,0),winner: winner??null,...(admin?{participants}:{})};
+    },true);
+  }
+  async function roomChange(user,body){
+    if(!body||Array.isArray(body)||!UUID.test(body.id??'')||!UUID.test(body.operationId??'')||
+      !['open','close','self','assign','remove'].includes(body.op))fail(400,'invalid_request');
+    const {op,id,operationId}=body, self=op==='self', adminEntry=['assign','remove'].includes(op);
+    const fields=['id','op','operationId',...(adminEntry?['nick']:[]),...(['self','assign'].includes(op)?['tickets']:[])];
+    if(Object.keys(body).some(k=>!fields.includes(k)))fail(400,'invalid_request');
+    const tickets=op==='remove'?0:['self','assign'].includes(op)?count(body.tickets):null;
+    if(tickets!==null&&(tickets>7||op==='assign'&&tickets<1))fail(400,'invalid_request');
+    const target=adminEntry?safeText(body.nick,100):user.nick;
+    return transaction(user,true,async c=>{
+      await moderation?.serviceWithClient(c,'raffles');
+      const r=await round(c,'v4',true);
+      if(r.id!==id||r.status!=='active')fail(409,'raffle_state');
+      const key=tickets===null?'room-'+op:'room-entry';
+      const prior=(await c.query("SELECT details FROM public.pw2_perruleta_audit WHERE round_id=$1 AND actor_nick=$2 AND action=$3 AND details->>'operationId'=$4 ORDER BY id DESC LIMIT 1",[id,user.nick,key,operationId])).rows[0];
+      if(prior){
+        if(prior.details.op!==op||prior.details.target!==target||prior.details.tickets!==tickets)fail(409,'operation_conflict');
+        return {ok:true};
+      }
+      const phase=await roomPhase(c,r);
+      if(tickets===null){
+        if(op==='close'&&phase!=='open')fail(409,'raffle_closed');
+        if(op==='open'&&phase==='open')return {ok:true};
+        await audit(c,r,user.nick,null,key,{op,target,tickets,operationId});return {ok:true};
+      }
+      if(phase!=='open')fail(409,'raffle_closed');
+      const n=(await c.query("SELECT nick FROM public.shop_players WHERE lower(nick)=lower($1) AND active IS TRUE LIMIT 2",[target])).rows;
+      if(n.length!==1)fail(404,'not_found');
+      await syncEligibleUser(c,n[0].nick);
+      const u=(await c.query('SELECT u.id '+eligibleUsers+' AND u.nick=$1',[n[0].nick])).rows[0];
+      if(!u)fail(404,'not_found');
+      const p=await progress(c,r.id,u.id,true);
+      if(tickets>p.direct_tickets+p.pc_tickets+Number(p.fragment_ticket))fail(409,'insufficient_tickets');
+      const last=(await c.query("SELECT details FROM public.pw2_perruleta_audit WHERE round_id=$1 AND user_id=$2 AND action='room-entry' ORDER BY id DESC LIMIT 1",[r.id,u.id])).rows[0];
+      if(self&&last?.details.removed===true)fail(403,'room_removed');
+      await audit(c,r,user.nick,u.id,key,{op,target,tickets,removed:op==='remove',operationId});
+      return {ok:true};
+    },self);
+  }
   async function searchUsers(user, search) {
     const term = safeText(search ?? '', 100);
     return transaction(user, true, async c => { await syncEligibleUsers(c); return {items:(await c.query('SELECT u.id,u.nick ' + eligibleUsers + ' AND strpos(lower(u.nick),lower($1))>0 ORDER BY lower(u.nick) LIMIT 30', [term])).rows}; });
@@ -182,7 +250,9 @@ export function createPerruletas({pool, moderation, obsKeys = {}, schemaReady = 
         if (game !== 'v4' || body.confirmed !== true) fail(400, 'invalid_request');
         const pending = (await c.query('SELECT 1 FROM public.pw2_perruleta_spins WHERE game=$1 AND awarded_at IS NULL', [game])).rows[0];
         if (pending) fail(409, 'spin_pending');
-        const participants = (await c.query('SELECT user_id,direct_tickets+pc_tickets+fragment_ticket::int AS tickets FROM public.pw2_perruleta_progress WHERE round_id=$1 AND direct_tickets+pc_tickets+fragment_ticket::int>0 ORDER BY user_id', [r.id])).rows;
+        const phase=await roomPhase(c,r);
+        if(phase==='open')fail(409,'room_still_open');
+        const participants=phase==='closed'?await roomParticipants(c,r):(await c.query('SELECT user_id,direct_tickets+pc_tickets+fragment_ticket::int AS tickets FROM public.pw2_perruleta_progress WHERE round_id=$1 AND direct_tickets+pc_tickets+fragment_ticket::int>0 ORDER BY user_id', [r.id])).rows;
         const total = participants.reduce((sum,entry)=>sum+Number(entry.tickets),0);
         if (!total) fail(409, 'no_participants');
         let ticket = randomInt(total),winner = null;
@@ -262,5 +332,5 @@ export function createPerruletas({pool, moderation, obsKeys = {}, schemaReady = 
       return result;
     });
   }
-  return {configured,readAdmin,readObs,readPlayer,redeemForUser,searchUsers,execute,DURATION_MS};
+  return {configured,readAdmin,readObs,readPlayer,redeemForUser,searchUsers,execute,roomView,roomChange,DURATION_MS};
 }
