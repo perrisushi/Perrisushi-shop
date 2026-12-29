@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es" data-pw2-rpg>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101829">
+  <title>PerriRPG</title>
+  <link rel="preload" href="portada.webp" as="image">
+  <link rel="stylesheet" href="inicio.css">
+<link rel="stylesheet" href="cursor-rpg.css"></head>
+<body>
+  <main class="portada">
+    <img class="paisaje" src="portada.webp" alt="" width="1536" height="864">
+    <div class="velo" aria-hidden="true"></div>
+    <div class="entrada">
+      <h1><img src="logo-perrirpg.svg" alt="PerriRPG" width="234" height="52"></h1>
+      <div class="adorno" aria-hidden="true"><i></i><b></b><i></i></div>
+      <a class="inicio" href="castillo.html"><span aria-hidden="true"></span><img src="iniciar.svg" alt="Iniciar" width="78" height="17"></a>
+    </div>
+    <button class="ayuda" aria-label="Cómo jugar" aria-haspopup="dialog" type="button">?</button>
+    <dialog aria-labelledby="ayuda-titulo">
+      <button class="cerrar" aria-label="Cerrar ayuda" type="button">×</button>
+      <h2 id="ayuda-titulo">Cómo jugar</h2>
+      <p>Recorre el castillo. Compra equipo al armero de la derecha y vende botín al tasador de la izquierda. El portal del fondo lleva a la sala de Cangrosio. Prepara tus objetos desde el menú antes de combatir.</p>
+      <dl>
+        <div><dt>PC</dt><dd>Clic izquierdo para moverte. Clic derecho sobre un mercader para hablar. <kbd>M</kbd> abre tu equipo.</dd></div>
+        <div><dt>Móvil</dt><dd>En horizontal, muévete con el joystick. <kbd>A</kbd> interactúa y <kbd>☰</kbd> abre el menú.</dd></div>
+      </dl>
+    </dialog>
+  </main>
+  <script src="inicio.js"></script>
+</body>
+</html>

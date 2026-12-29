@@ -2280,6 +2280,710 @@
     {
       "path": "games/perriland/assets/extras/moneda-pc.png",
       "sha256": "5173ed0547fff3c5e1391ebaa56aad4d9aa7f01e1d5cf441d66c8e895776cf02"
+    },
+    {
+      "path": "games/original/perrirpg-remake/antorchas.js",
+      "sha256": "15b5c8e888d4496ad9f144d623df1b8089b6328faa1a57583c778040df79fc22"
+    },
+    {
+      "path": "games/original/perrirpg-remake/arena-cangrosio-4k.webp",
+      "sha256": "aa194f34e80bcf2f78bf94f5955f53ce6ed86e604b6c930a0cfb5a7522783399"
+    },
+    {
+      "path": "games/original/perrirpg-remake/arena-cangrosio.png",
+      "sha256": "082b2bab5b13fdf4671535758cf0f9a5c8b86dba9c0889e32cc6bb76d64cd628"
+    },
+    {
+      "path": "games/original/perrirpg-remake/articulos/escudo-roto.png",
+      "sha256": "b2385bf670b49630560344011f6b7c175c19a78ed218a5ae785cfb807e8a15e9"
+    },
+    {
+      "path": "games/original/perrirpg-remake/articulos/espada-desgastada.png",
+      "sha256": "b12a49768d819339033029bb6f228e1dc383ae06b38ce05eb08f278b55f3d568"
+    },
+    {
+      "path": "games/original/perrirpg-remake/articulos/flecha-madera.png",
+      "sha256": "be03b5ebcba2f8cc97dace14013d12b6ee12d1e69cc716a1eaac838606af6035"
+    },
+    {
+      "path": "games/original/perrirpg-remake/articulos/icono-amuleto.png",
+      "sha256": "7f6ef6eed15054a9447412d4c23f64b57a2a0c5a71cbd13bca7fddc7d148cf42"
+    },
+    {
+      "path": "games/original/perrirpg-remake/articulos/icono-botas.png",
+      "sha256": "6da1ee79f1f5a49ae6ad010c1e5165750b84a521c4b92e3a4b24fb2867c9bcaf"
+    },
+    {
+      "path": "games/original/perrirpg-remake/articulos/icono-casco.png",
+      "sha256": "042d500f1c6dd944c4ca3c98d040c99cc6d8d3c2ed8fc3bfe2575e60a7cf170a"
+    },
+    {
+      "path": "games/original/perrirpg-remake/articulos/icono-coraza.png",
+      "sha256": "086f33ff51c962ef1c4f58d78194d0382c3f56e8ac9f6a1e0341eb04530dca2c"
+    },
+    {
+      "path": "games/original/perrirpg-remake/articulos/icono-guantes.png",
+      "sha256": "ad1004e3fa160b8b34d06ff9e5a127db5d15ebb13e11e4a4cf0707b1af6efac9"
+    },
+    {
+      "path": "games/original/perrirpg-remake/articulos/icono-pantalones.png",
+      "sha256": "6c8b95b4345428b8d6e0d2ef6257cd94442376353b5bd4bf30f6d07dc0902db2"
+    },
+    {
+      "path": "games/original/perrirpg-remake/articulos/mandoble-oxidado.png",
+      "sha256": "585b63a854ec710d6949920506dd9d671b0d8f247ee196fa23173852440093de"
+    },
+    {
+      "path": "games/original/perrirpg-remake/articulos/pinza-real.webp",
+      "sha256": "43cf37cd431db92280a71d9f7e11d3eb615029c7bc75a19701cca117f16d6e8e"
+    },
+    {
+      "path": "games/original/perrirpg-remake/articulos/pocion-chica.png",
+      "sha256": "b6597105b44849896c69585101d8d9fbc254b8d5de9717f190bc15d4dba070c5"
+    },
+    {
+      "path": "games/original/perrirpg-remake/articulos/varita-quebrada.png",
+      "sha256": "4d068a87b58d29cc67625c556f23b26a982fe5f30897f39f2a8156050df0760e"
+    },
+    {
+      "path": "games/original/perrirpg-remake/atlas-diagonales.js",
+      "sha256": "cf835fababe2682850d7380d4ade75c1ffef8eca8198c66013ae19a87eab7c62"
+    },
+    {
+      "path": "games/original/perrirpg-remake/atlas.js",
+      "sha256": "528fb382b0bfdd0f599abb7eca8416b908067b5d783886a9be8041d520eedce4"
+    },
+    {
+      "path": "games/original/perrirpg-remake/botin-jefes.js",
+      "sha256": "c5f98cfb66aa3c407f57f02c38f9e073db4b78d9e5d11f9598b12a0c26b710f7"
+    },
+    {
+      "path": "games/original/perrirpg-remake/cangrosio-reposo-sala.webp",
+      "sha256": "7d7420da36f5d281028a843f60279a0bc885ca06901d116e8c70d08ca9f2d9cb"
+    },
+    {
+      "path": "games/original/perrirpg-remake/cangrosio-reposo.js",
+      "sha256": "2a1200b9e3e62e046adf2e8ac89a8ee690825f4733f6e3567b0c93b5bebf4b14"
+    },
+    {
+      "path": "games/original/perrirpg-remake/cangrosio-reposo.webp",
+      "sha256": "1be54805f3354af0b4a1b6c3cbb4207013bd89eb8bdf7178eecd98803e7fb53b"
+    },
+    {
+      "path": "games/original/perrirpg-remake/castillo-4k.webp",
+      "sha256": "5b0467836e20eedc96c7984a6f44129a19473fd8882b1f295c328c530628e921"
+    },
+    {
+      "path": "games/original/perrirpg-remake/castillo.html",
+      "sha256": "a8996fb30eeda838e5ac9d00a96721f427c0869e220dc95ccb402336a70d47b7"
+    },
+    {
+      "path": "games/original/perrirpg-remake/castillo.png",
+      "sha256": "33176f855374f1c024a9812fb94824c910515a4515a429bcee77b0ef658c056c"
+    },
+    {
+      "path": "games/original/perrirpg-remake/catalogo.js",
+      "sha256": "11c9c76beef02031631065bde8a970ad79abd0109167978559196c264977fcf1"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/animacion-combate.js",
+      "sha256": "035ae73126d8ff8769ecf1a0794fe07bbefe76bb08f7a6f0d60bf200ab69e5e2"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/articulos/escudo-roto.png",
+      "sha256": "b2385bf670b49630560344011f6b7c175c19a78ed218a5ae785cfb807e8a15e9"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/articulos/espada-desgastada.png",
+      "sha256": "b12a49768d819339033029bb6f228e1dc383ae06b38ce05eb08f278b55f3d568"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/articulos/flecha-madera.png",
+      "sha256": "be03b5ebcba2f8cc97dace14013d12b6ee12d1e69cc716a1eaac838606af6035"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/articulos/mandoble-oxidado.png",
+      "sha256": "585b63a854ec710d6949920506dd9d671b0d8f247ee196fa23173852440093de"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/articulos/pocion-chica.png",
+      "sha256": "b6597105b44849896c69585101d8d9fbc254b8d5de9717f190bc15d4dba070c5"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/articulos/varita-quebrada.png",
+      "sha256": "4d068a87b58d29cc67625c556f23b26a982fe5f30897f39f2a8156050df0760e"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/e02.png",
+      "sha256": "9b7f95a3a185c0fb69a1a0d2e4bde6c815e724c33bfb7d655d09155b313ad95a"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/e03.png",
+      "sha256": "3b146ae1e20c7856a85b68167e4d0a1b5b58e2eb8d5bba60936397b7321cd89c"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/e04.png",
+      "sha256": "4db9a0d877b48501dee1df25cbeabf2012b4945bbf43cb37dd7099a91cd1fc30"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/e05.png",
+      "sha256": "1455cbf114e11b6e383f7e934087c78a0feea12084a1d904a248e5c8f6be3e2b"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/e06.png",
+      "sha256": "16a3b8a23cc8963476a456f08c58c2c90c489c9d48ea7a41589ee4ebe416c0ac"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/e07.png",
+      "sha256": "53ab4c2a30329cdfc728ac543e8d86a6be61cff2011fab43a7ac381e0ad4ba43"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/e08.png",
+      "sha256": "53ab4c2a30329cdfc728ac543e8d86a6be61cff2011fab43a7ac381e0ad4ba43"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/e09.png",
+      "sha256": "4db47e62b6823214fd7ede9dc1f3b81613ed55efc8d94c8beee0283278c29b0d"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/e10.png",
+      "sha256": "2b0c70a85ee51e0b4e6f38a2ffa09e2f36e461461e0c2a5e773c5c46fd2376b0"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/e11.png",
+      "sha256": "a074ca83fce149ceab73d65a8a7c28143cb07941f0bcdb331177815e06ca0a0f"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/e12.png",
+      "sha256": "74b7bbded5ddb703207b81ed90b7bf5a547ef5e61b6884ffdca67dcbb51c0e58"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/e13.png",
+      "sha256": "814c91dc005780dc3d7d41d5a9fb8c79793938e4eeec0003da0c515636cfe333"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/e14.png",
+      "sha256": "423b64cec6c2247a9190ea1d0283a23edb33a4e8e5966821b89a7d48aa507795"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/e15.png",
+      "sha256": "daca180ba49d093df979db447e54bda6d6cceb17d68abae5c7d3242ad0924fb9"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/e16.png",
+      "sha256": "a6350594f299e45142460699d60d1f090438695e656aa17c9617c55f67ec1da7"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/e17.png",
+      "sha256": "a6350594f299e45142460699d60d1f090438695e656aa17c9617c55f67ec1da7"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/t01.png",
+      "sha256": "38905cf94818f6b036ee2fac536e78b96e0590ffee1e0a655939f14ac57c8d5a"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/t02.png",
+      "sha256": "5a9179df825733ce9b961388012ddc0e7aeb33c63447a4e475b7583e6968dcd3"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/t03.png",
+      "sha256": "489bc416ee9821c25785b485949f690768e44ebe6531cd65056dae59ea2579ac"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/t04.png",
+      "sha256": "f94ff9b437b1350ffdad96901d2797ac66ac45638707fa477b983c3a0945c728"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/v02.png",
+      "sha256": "e661bdd791a05003d5d255c563d13726d8ee5b9c6ac34cbcde65d115d2ea0ce7"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/v03.png",
+      "sha256": "e668437a72902739f97fe3b060cb4d68d6041a24d0d657bc5e8b52bba0b5c7e4"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/v04.png",
+      "sha256": "fbaff093927b15480c4a21721114dcf4ccfc09fc7387ad366556ea894fa85bcf"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/v05.png",
+      "sha256": "4ecd6fff475f17490537bec7c36e73f7d64c12c8b7b2f134a4deb5ccd5d7dbda"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/v06.png",
+      "sha256": "fe5a374ba76692612ae16ba9f3dcd8de2933723ba45790865baa34b63281fca7"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/v07.png",
+      "sha256": "df6451ea076b8a7523e6fa50f1a6265e34bb93dc056a2dc137caa8517b285a80"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/v08.png",
+      "sha256": "99e33ac40c7aeba42e16672e45d29f3ba35aef19d75ff56170a128f448b3c1e4"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/v09.png",
+      "sha256": "6660d58e1753f284279a437bd4a8274c738b17f81d33cd40b43d8f0f12addfd2"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/v10.png",
+      "sha256": "686f2035562946a67aeccffc443cb126da0058f59947a866ddaee94cfdb6c839"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/v11.png",
+      "sha256": "4643f9c4eecdc404ff955f3c21bfc5c0a344008ca7dad7687e1f52443feaaa96"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/v12.png",
+      "sha256": "a57e7aebb7555da3e77619344be7a3fa7c9264282b0e0ad2283cdc4ec81a98b2"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/v13.png",
+      "sha256": "8e872ddd0b2618c67fe2699f6c9ca7bcbb6990da721ee65f01f6de0edc199b29"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/v14.png",
+      "sha256": "0374c87c072bde625c115b03363f200e565fb0cbc3c5d9f1620a2d16e0fad907"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/v15.png",
+      "sha256": "110c2f6f88e614c4b42bbfee94626d00c6d8b39acd6a97a8ee1613247297c48d"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/v16.png",
+      "sha256": "37381635dad41ff84c660312a888b927528a02e6766b4252b1366dfe1a278654"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/v17.png",
+      "sha256": "12fd73939ce5cce2fc182ea4f44d2074ce97c2037a378078479db410fbb34352"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/z01.png",
+      "sha256": "a6350594f299e45142460699d60d1f090438695e656aa17c9617c55f67ec1da7"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/z02.png",
+      "sha256": "ad3e14e79995d55352344cdc4a7d40697732069a238e395066c72db1089f8f76"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/z03.png",
+      "sha256": "97106545c0a8ec37a3413d2f090f3a26bff69b81b40ee5331abf3ad04334edd4"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/z04.png",
+      "sha256": "bfcff8bf7fa976a2677a21226bcbf23dd8575400770fb8da2b7e8297af55b180"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/z05.png",
+      "sha256": "a45b8ddfc296c1c0692035ad3512980ada2a3ac9d839649c9faef5262435cf98"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/z06.png",
+      "sha256": "4bd7d6b5017ddabc1547b350fe08483abc0f954fc2692683a0f72b9cd681bc81"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/z07.png",
+      "sha256": "8e4504981a7a5399e6b4b22acb2e89652474d05381a3ede012526d9dd2f5612b"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/z08.png",
+      "sha256": "70698fb6c662f184b62a346d136bda272135ead80e892716de32fa592b94faf5"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/z09.png",
+      "sha256": "cb84d82c0e27488fa82b06ddf2a887cd2fbda116dafd2fbd3f2f7f7dce53be9e"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/cangrosio-v2/z10.png",
+      "sha256": "bcda82bb50e55cff02e61108c41d1d2252aec7c7d9ae58d1c17932e8c838d57b"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/duelo.css",
+      "sha256": "ee518ab0d0624560de36833bb3b4ab5b03122033dee0584e76bbe6aa6999e108"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/duelo.js",
+      "sha256": "c91aed5cc40bd540c4c16075bbd37619bf6a95fd1c24ea1fc4fd0a99430f75a7"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/duelo.webp",
+      "sha256": "e8e0ab4cec6aa5da91d9d9db411955d4fa57bef92f85bd7632cbdf9e53060177"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/efecto/activo-00.png",
+      "sha256": "c78f4453731d469f32604fc98696a04318c1e58134029bd0eb9d65e84c6dec4a"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/efecto/despliegue-00.png",
+      "sha256": "77f7223d1aaccc0267a653ee1b81f352629458b4d856495e459bbe26a4c0723d"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/efecto/despliegue-01.png",
+      "sha256": "dcc73c20af47b7e799062dfdfc4a03fae88a4fd02c3e6e01e0f2282d0eb2c8b9"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/efecto/despliegue-02.png",
+      "sha256": "b71cb6faab855b06d7445940e5360e11a18d79a8b988ebd192a78437673ce0e8"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/efecto/despliegue-03.png",
+      "sha256": "d6b5891f0b795ec7f22bd3baa6cb62fedc5e53084a9eb2374ff63b20732116d2"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/efecto/despliegue-04.png",
+      "sha256": "22a643fdb94e9624ce701c5ea87e6c4c59d5e65b810e848e11396eab411e88c8"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/efecto/despliegue-05.png",
+      "sha256": "041c8393d24205fa644bdb0a7a8587759fd270256f37f9df67b5e80ea2247680"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/efecto/despliegue-06.png",
+      "sha256": "cd0227cd3f8bda2bd6456e41de865ab5ff5d8be3642ed82abb94438888b94f44"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/efecto/despliegue-07.png",
+      "sha256": "3f93efee1a678ae46424fd03fa2cc8f175fa176a4a3411dffb82d9158e143c7d"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/efecto/despliegue-08.png",
+      "sha256": "284de46b7028ce5c4b4b3ddcaf33cab706c771f86dfd3ccd03ddbd6bef44163d"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/efecto/despliegue-09.png",
+      "sha256": "d28c2c39b925791112779701183a21748f59285bdc2e89abfbf9235ae49be10e"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/efecto/despliegue-10.png",
+      "sha256": "66a9d23f98b7a6801f71a26c40f3294806e580f4470b8f275ce6f489e651a439"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/efecto/despliegue-11.png",
+      "sha256": "c78f4453731d469f32604fc98696a04318c1e58134029bd0eb9d65e84c6dec4a"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/efecto/golpe-00.png",
+      "sha256": "6768191b59457ba28939172c26f54adcf08dcc9b1b055b4b2c1513098b43792b"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/efecto/golpe-01.png",
+      "sha256": "69e1bca24a6d0672fdaa6e20bc538d5d1335f33a9618ec1fd2ab457a40934615"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/efecto/golpe-02.png",
+      "sha256": "acae0301c8d9b0b04c116c70f19d3485645d92ab5512861635d32df1bbee43c5"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/efecto/golpe-03.png",
+      "sha256": "5ea9f4c228a1e491782898dbd6411d832d56b2098686cd532495847ded2b7db4"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/efecto/golpe-04.png",
+      "sha256": "0470be4f5c279c14c17b82a014b0cefbae5c352eb4763a6ebf55a9f976afb5a2"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/efecto/golpe-05.png",
+      "sha256": "5eeb0026a00684834e0643dc88307746eb319918ff9fb4f4a369b7eb3e836558"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/efecto/golpe-06.png",
+      "sha256": "4fb26ee744b9a2db2e22de22da63303f9e89e7345137a00d9038445dd67b72d6"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/efecto/golpe-07.png",
+      "sha256": "c78f4453731d469f32604fc98696a04318c1e58134029bd0eb9d65e84c6dec4a"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/efecto/rotura-00.png",
+      "sha256": "c78f4453731d469f32604fc98696a04318c1e58134029bd0eb9d65e84c6dec4a"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/efecto/rotura-01.png",
+      "sha256": "a82a71bc83ca5574441f0baa7d401fb8ffcd21bab7f17a354919e6a0fd3d09d6"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/efecto/rotura-02.png",
+      "sha256": "fcb463f47d03d432fdac74dfdf7ce351bab6c7eec5509de5a1f4539cf4d4d0f0"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/efecto/rotura-03.png",
+      "sha256": "094a2fd057aad4719cee84ab0c14f6cfa19b44923c49e42b14a8c2cf01563aa4"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/efecto/rotura-04.png",
+      "sha256": "df901fb0a7047a0c37f64d7fb2e2f02b1d4d5926132b57b714e7ee678d18d9f2"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/efecto/rotura-05.png",
+      "sha256": "5362b357bb65a8e3de55e3a382396aef580b4e86b2a3520913faeeded48907de"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/efecto/rotura-06.png",
+      "sha256": "176ef4412d72b7f24442f127391986a2f0924bb94fa9b2b411bf832b2ddf64fa"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/efecto/rotura-07.png",
+      "sha256": "7f9c7aaf05537766b7614966e817296b74019ff814bfab7af320fc5ebce197b5"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/efecto/rotura-08.png",
+      "sha256": "f38400ac7915691e312f5935d14e0012385e6a79a49e066d7356af1eeeb40fb4"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/efecto/rotura-09.png",
+      "sha256": "675860eaabf616363744d328779746224d61e42377175f666e31c7522578f136"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/efecto/rotura-10.png",
+      "sha256": "416f5df89ccafe21ec1696db41210044b87494eac8cbdb9a5eb7719f8f2eeb80"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/efecto/rotura-11.png",
+      "sha256": "84c9074922327398bc301b2df81654aa0156177bc0521c301c6f8aeb492cd1b8"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/index.html",
+      "sha256": "5b496debe0a7952232e7d09aeef4e12aa75a6ad9fd6b17b7a26a5605ae9733d8"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/rey-pinzas.js",
+      "sha256": "8869b82b4495acccdda60096e0b96621ec37b6f5c1f17eeff0947404146fbe5f"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/rey-reposo.js",
+      "sha256": "72aaf1c7f6a3ec56813ec8473c613ef53ef481e65a3ce924c23c992c51790255"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/rey/detalle-1.png",
+      "sha256": "89de9ea5e9bc220ada8d4bee11bfafa5a9e853ae70b84fb9847c272975ce1935"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/rey/detalle-2.png",
+      "sha256": "176bb003c7216e236a6125bbd11b138759995400bf36be8a2290ac2ff92e2ebd"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/rey/detalle-3.png",
+      "sha256": "5890a16ba62e125fa3279f636f0e167b30b4f567fd900a2d78cac59d32c67ceb"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/rey/quieto.png",
+      "sha256": "7069a4431ab2d8acc553bf9b69cf669c6c9be76968dc7cb7ff4d876af110018b"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/sprites/a0.png",
+      "sha256": "0bc760ec9be67166f6c77da0f81b00ad85a43d55ac925b2f8583a0c0f3d36595"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/sprites/a1.png",
+      "sha256": "5890a16ba62e125fa3279f636f0e167b30b4f567fd900a2d78cac59d32c67ceb"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/sprites/a2.png",
+      "sha256": "bad33c1373b8aa97b901fc6866190defc92d48364ad6fd7468d34aa389bc5bdc"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/sprites/a3.png",
+      "sha256": "76ff9a507a57dd3a1d4504798dfe3fa780b028b2e8f9dc9cb56d12b309332568"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/sprites/a4.png",
+      "sha256": "59c84982bba6e2aaf502a5c16d274da52336a7874dec8d6ce7c87d9b5123f78f"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/sprites/a5.png",
+      "sha256": "17aabdf0b34bdc0f510c099fe51400b2522ae4fa7036f9d1c89a6c44284b5220"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/sprites/a6.png",
+      "sha256": "97490c8844db63d0cd7482f4b042a0b7934624b0fa4e837d71c74e773e1525eb"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/sprites/a7.png",
+      "sha256": "0cc38769f395d233d9c9e5e4453cfae51d940ad8ed9468977285ed035d109c93"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/sprites/baja.png",
+      "sha256": "270a9bf2b5f0b73b361f74cd6e794dab8d9b7c14e34d9aedaade323dd9e17e3c"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/sprites/cae.png",
+      "sha256": "90de7b543f6313adb5c60b5bcb4697dd83ea787614b8a3deaac0ec14099e6359"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/sprites/cierra.png",
+      "sha256": "176c5f73881851100335f0326942fbddb2c9e61c4e79e898af6ba804e085dfa3"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/sprites/impacto.png",
+      "sha256": "1122738f891cedf54b4d6c1e216e0f449d2ef5c059b20a50e45649c5f9794856"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/sprites/medio.png",
+      "sha256": "2a18e8c6628a2a2eca7bba5d2b98cece1ecc0234ecd13b378f09746a6936f2fa"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/sprites/quieto.png",
+      "sha256": "7069a4431ab2d8acc553bf9b69cf669c6c9be76968dc7cb7ff4d876af110018b"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/sprites/ritual1.png",
+      "sha256": "20fbc48930c4c10c354f122f04376074114d21ebf2dda3559818ed8446285b9d"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/sprites/ritual2.png",
+      "sha256": "86a353e7a2a023add12694e6aa1a5711b0b2c5e0311f9627a62cdd4f5111610b"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/sprites/ritual3.png",
+      "sha256": "dacc2d3ed70515fbbc7a93a1e26034926f1fdcfd7915a06b0fb38a7d4b1ffbba"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/sprites/ritual4.png",
+      "sha256": "cc22132e6c3f1ad4570f3e261c60cc049fee0322ee47d70027f0477cd820564d"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/sprites/vencido.png",
+      "sha256": "3d51187301dffa96dc1269c5e043f14f5473c5af9ebf3c83bf0b86835174a533"
+    },
+    {
+      "path": "games/original/perrirpg-remake/combate/sprites/vuelve.png",
+      "sha256": "b144b3bd56a2b60e71f8252a71fa019be4870a05b688f2bb9e1e8e5e4da0580d"
+    },
+    {
+      "path": "games/original/perrirpg-remake/comercio.js",
+      "sha256": "fbeb1d16a5dc92f2a15c9d40b7544ed0bee7adbcbbe2ba1fbbd89310dcd07331"
+    },
+    {
+      "path": "games/original/perrirpg-remake/cursor-accion.svg",
+      "sha256": "091f2eb12e76159b8f72a1f64106ea8f46170b4894b9da6c3911b4dfcdaf61c6"
+    },
+    {
+      "path": "games/original/perrirpg-remake/cursor-normal.svg",
+      "sha256": "8beb48295a1801ec36a44f1255d712cf3791a5eb4a9b7b2bc03b402ca595a483"
+    },
+    {
+      "path": "games/original/perrirpg-remake/cursor-oro-flecha.png",
+      "sha256": "275714374988245df5856ac91779a675bdc07f094893aa6f3856dd884f521890"
+    },
+    {
+      "path": "games/original/perrirpg-remake/cursor-oro-mano.png",
+      "sha256": "0c27f5adf60accb4b1c6176a93fdde325f82fd72494d34e9453904126c7cdb0f"
+    },
+    {
+      "path": "games/original/perrirpg-remake/cursor-rpg.css",
+      "sha256": "3f0b204f612cc1f90ddae1d4d160b2958336e271e8dd663809f338d59cef7428"
+    },
+    {
+      "path": "games/original/perrirpg-remake/index.html",
+      "sha256": "2bdb00ab55ff83c4d4720e79f83e93fb2271e71d42955020f12c700b9fe0734e"
+    },
+    {
+      "path": "games/original/perrirpg-remake/iniciar.svg",
+      "sha256": "9d9e753c58af5d767b0921db16613065afa4edb0af38f1ed8a1dacc9aab6957f"
+    },
+    {
+      "path": "games/original/perrirpg-remake/inicio.css",
+      "sha256": "ce1a60dc064b35fb6e8328e2145a77f71aa10b1df8e3318b1493bdfd1571909f"
+    },
+    {
+      "path": "games/original/perrirpg-remake/inicio.js",
+      "sha256": "de5524effd9d4968a1157ff15d7aafdab835abb346f1e8209321f0c2daa7880b"
+    },
+    {
+      "path": "games/original/perrirpg-remake/logo-perrirpg.svg",
+      "sha256": "000970265a9d4029765e31b386ef84ec4247518befd75ea3f8137912d77cd611"
+    },
+    {
+      "path": "games/original/perrirpg-remake/menu-jugador.js",
+      "sha256": "f67e37e987a2b53d9bc0960ba656d263d7627c5b9521dd86d9e68353f861c54e"
+    },
+    {
+      "path": "games/original/perrirpg-remake/mercaderes.png",
+      "sha256": "502d2d7f35bc0cbfa6b37d071a0f9349a50a9525a80027724fec3b16acf42faa"
+    },
+    {
+      "path": "games/original/perrirpg-remake/npc-atlas.js",
+      "sha256": "325f9a42282109a16e48ea67b338174c2260ffd6518d865b59cbbce4c434c764"
+    },
+    {
+      "path": "games/original/perrirpg-remake/portada.webp",
+      "sha256": "2bb5f3efbd4afcba6da1a1d0f30245a2bdf9dbe10473a9b3651304f225bba9bb"
+    },
+    {
+      "path": "games/original/perrirpg-remake/portal-salida.js",
+      "sha256": "810f839eff3565dc325e917d6394e8bd1933c30e79a3f40a3395b1c56aa63904"
+    },
+    {
+      "path": "games/original/perrirpg-remake/portal.js",
+      "sha256": "da2b16b12f7ea0f97afb2e7df3ca57290ba7e9cdbb7058b69aecb2d82126ef4f"
+    },
+    {
+      "path": "games/original/perrirpg-remake/puestos-atlas.js",
+      "sha256": "dae8978ab291d81155e8fdef1c4f7ae835d39e7c862caa4192f6f68fe299219d"
+    },
+    {
+      "path": "games/original/perrirpg-remake/puestos.png",
+      "sha256": "fdefd6353643b4648b5864cfe0a6602809fe96fbf271f930f711b0a82af06d09"
+    },
+    {
+      "path": "games/original/perrirpg-remake/rey-pinzas.js",
+      "sha256": "8869b82b4495acccdda60096e0b96621ec37b6f5c1f17eeff0947404146fbe5f"
+    },
+    {
+      "path": "games/original/perrirpg-remake/rey-reposo.js",
+      "sha256": "72aaf1c7f6a3ec56813ec8473c613ef53ef481e65a3ce924c23c992c51790255"
+    },
+    {
+      "path": "games/original/perrirpg-remake/rey/detalle-1.png",
+      "sha256": "89de9ea5e9bc220ada8d4bee11bfafa5a9e853ae70b84fb9847c272975ce1935"
+    },
+    {
+      "path": "games/original/perrirpg-remake/rey/detalle-2.png",
+      "sha256": "176bb003c7216e236a6125bbd11b138759995400bf36be8a2290ac2ff92e2ebd"
+    },
+    {
+      "path": "games/original/perrirpg-remake/rey/detalle-3.png",
+      "sha256": "5890a16ba62e125fa3279f636f0e167b30b4f567fd900a2d78cac59d32c67ceb"
+    },
+    {
+      "path": "games/original/perrirpg-remake/rey/quieto.png",
+      "sha256": "7069a4431ab2d8acc553bf9b69cf669c6c9be76968dc7cb7ff4d876af110018b"
+    },
+    {
+      "path": "games/original/perrirpg-remake/rpg-online.js",
+      "sha256": "dec848ef0f42b636e983e83137ae3343d756e49a9b36aa6c0142dab358eb7105"
+    },
+    {
+      "path": "games/original/perrirpg-remake/sala-mapa.js",
+      "sha256": "a393ab108551e4ee914def10843f1e066d5fd308c15dca25d28786764d201855"
+    },
+    {
+      "path": "games/original/perrirpg-remake/sala.css",
+      "sha256": "6f4575724a1edf36babd5522de347f5fffc92adbc487d60c74b06379110805ba"
+    },
+    {
+      "path": "games/original/perrirpg-remake/sala.js",
+      "sha256": "cce4b35a0b7df2753bc16831080ad196ac61fa2fcc3cc5eada2c4876b7a4a261"
+    },
+    {
+      "path": "games/original/perrirpg-remake/ventana-tienda.js",
+      "sha256": "34b8c422e8aa4527aea9307b49755b10331475fd2994799353d33c497fc55695"
+    },
+    {
+      "path": "games/original/perrirpg-remake/viajero-diagonales.png",
+      "sha256": "80d6d7c771621dae277c94468288d7a0a9ae26f343ac67521090bdd7c982c9c2"
+    },
+    {
+      "path": "games/original/perrirpg-remake/viajero-marcha-2x.png",
+      "sha256": "c8acbda37bf61ac66ab82df5e89db78bab3fb91506079968e603111cd69532be"
+    },
+    {
+      "path": "games/original/perrirpg-remake/viajero-marcha.js",
+      "sha256": "a7b49dfe0cded1bd5badae633d65a27d2f72544bf13507c64e49bd39cb4e77b1"
+    },
+    {
+      "path": "games/original/perrirpg-remake/viajero.png",
+      "sha256": "ab9ba6a84243cc9bfc55402831641741baed664184982cb886ac2049ca74d562"
     }
   ]
 }

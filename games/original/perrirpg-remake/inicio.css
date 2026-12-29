@@ -1,0 +1,57 @@
+:root{color-scheme:dark;font:16px Georgia,serif;background:#0d1422;color:#f5eede;--gold:#e5ca86;--light:#fff1bd}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center}
+.portada{position:relative;isolation:isolate;width:min(100vw,177.778svh);height:min(100svh,56.25vw);overflow:hidden;background:#18253d}
+.paisaje,.velo{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.paisaje{object-fit:cover;object-position:58% center}
+.velo{background:linear-gradient(90deg,rgba(8,14,26,.81),rgba(8,14,26,.47) 36%,transparent 63%),linear-gradient(0deg,#080f1ab0,transparent 25%)}
+.entrada{position:absolute;inset:31% auto auto 7.5%;width:43%;text-align:center;display:grid;justify-items:center;gap:clamp(7px,1.22vw,22px)}
+h1{margin:0;width:100%}
+h1 img{display:block;width:100%;height:auto;overflow:visible}
+.adorno{width:57%;display:flex;align-items:center;gap:10px}
+.adorno i{flex:1;height:1px;background:linear-gradient(90deg,transparent,#dac17e8c)}
+.adorno i:last-child{transform:rotate(180deg)}
+.adorno b{width:6px;height:6px;border:1px solid #e6cc88;transform:rotate(45deg);box-shadow:0 0 7px #f4cb6244}
+.inicio{display:inline-flex;align-items:center;justify-content:center;gap:.63em;min-width:clamp(130px,16vw,238px);padding:.55em 1.15em .61em;border:2px solid #bda56a;outline:1px solid #131016;outline-offset:1px;color:#fff4d7;background:linear-gradient(#352b23f5,#201a19fa);box-shadow:inset 0 0 0 2px #1f1b1a,inset 0 0 0 3px #8e764967,0 6px 0 #070a13a0,0 12px 25px #070d18a6;font-size:clamp(17px,2.1vw,31px);font-weight:bold;letter-spacing:.07em;text-decoration:none;text-shadow:0 2px #000;touch-action:manipulation}
+.inicio span{width:.42em;height:.42em;border-top:2px solid var(--gold);border-right:2px solid var(--gold);transform:rotate(45deg)}
+.inicio:hover,.inicio:focus-visible{background:linear-gradient(#544130,#2f241d);border-color:#f6dfa0;color:#fffbe6}
+.inicio:focus-visible,.ayuda:focus-visible,.cerrar:focus-visible{outline:2px solid #fbe0a4;outline-offset:4px}
+.ayuda,.cerrar{cursor:pointer;display:grid;place-items:center;border:1px solid #bdab79;color:var(--light);background:#121c2ce8;font:700 22px/1 Georgia,serif;width:clamp(37px,3.55vw,52px);height:clamp(37px,3.55vw,52px);border-radius:50%;box-shadow:inset 0 0 0 2px #182133,0 3px 8px #0005}
+.ayuda{position:absolute;top:max(13px,env(safe-area-inset-top));right:max(15px,env(safe-area-inset-right))}
+dialog{width:min(90%,560px);padding:clamp(17px,3vw,34px);max-height:calc(100% - 24px);overflow:auto;border:2px solid #ae9967;background:#141e2e;color:#f0eadd;box-shadow:inset 0 0 0 4px #232b37,0 12px 60px #000a}
+dialog::backdrop{background:#070c17b8}
+.cerrar{position:absolute;top:10px;right:11px;width:34px;height:34px}
+dialog h2{margin:0 38px 9px 0;color:#f3d996;font-size:clamp(22px,3vw,32px)}
+dialog p,dd{font:clamp(14px,1.65vw,17px)/1.45 system-ui,sans-serif}
+dialog p{margin:0 0 .7em}
+dl{margin:.75em 0 0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+dl>div{border:1px solid #927f524d;background:#0d1624;padding:8px 10px}
+dt{color:#edd89c;font-weight:bold;margin-bottom:3px}
+dd{margin:0}
+kbd{font-size:.92em;color:#f6dda0}
+@media (orientation:portrait){
+.portada{width:100%;height:100svh}
+.paisaje{object-position:72% center}
+.velo{background:linear-gradient(0deg,#080f1afa 6%,#080f1ac7 28%,transparent 65%)}
+.entrada{inset:auto 0 10%;width:100%;padding:0 9%;gap:16px}
+h1{width:min(100%,520px)}
+.inicio{min-width:160px}
+dl{grid-template-columns:1fr}
+}
+/* Cromado discreto de RPG portátil: esquinas escalonadas y texto dibujado en cuadrícula. */
+.paisaje{image-rendering:pixelated}
+.inicio{gap:13px;width:clamp(136px,15.25vw,222px);height:clamp(44px,4.55vw,66px);padding:0 12px;border:0;outline:0;background:#927745;clip-path:polygon(0 6px,3px 6px,3px 3px,6px 3px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 3px,calc(100% - 3px) 3px,calc(100% - 3px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 3px) calc(100% - 6px),calc(100% - 3px) calc(100% - 3px),calc(100% - 6px) calc(100% - 3px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 3px),3px calc(100% - 3px),3px calc(100% - 6px),0 calc(100% - 6px));position:relative;isolation:isolate;box-shadow:none}
+.inicio::before{content:"";position:absolute;inset:2px;clip-path:inherit;background:#182335;box-shadow:inset 0 0 0 2px #101624,inset 0 0 0 4px #635336;z-index:-1}
+.inicio:hover,.inicio:focus-visible{background:#ffdf92;outline:0}
+.inicio:hover::before,.inicio:focus-visible::before{background:#2b3849;box-shadow:inset 0 0 0 2px #101624,inset 0 0 0 4px #b58d50}
+.inicio span{width:12px;height:12px;transform:none;border:0;background:#e5b970;clip-path:polygon(0 0,25% 0,25% 16.67%,50% 16.67%,50% 33.33%,75% 33.33%,75% 41.67%,100% 41.67%,100% 58.33%,75% 58.33%,75% 66.67%,50% 66.67%,50% 83.33%,25% 83.33%,25% 100%,0 100%)}
+.inicio img{width:clamp(69px,7.5vw,112px);height:auto}
+.ayuda{font-family:monospace;font-size:21px}
+@media (orientation:portrait){.paisaje{object-position:88% center}.inicio{width:160px}}
+.inicio{width:clamp(170px,19.5vw,284px);height:clamp(52px,5.55vw,81px)}
+.inicio img{width:clamp(86px,9vw,132px)}
+.inicio span{width:15px;height:15px}
+@media (orientation:portrait){.inicio{width:192px;height:55px}}
+/* El contorno oscuro del logotipo conserva legibilidad sobre cielo diurno. */
+.velo{background:linear-gradient(90deg,rgba(17,34,55,.22),rgba(17,34,55,.06) 43%,transparent 57%);}
+@media (orientation:portrait){.velo{background:linear-gradient(0deg,#101d32b3,transparent 46%)}}

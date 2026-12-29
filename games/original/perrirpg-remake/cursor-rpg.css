@@ -1,0 +1,13 @@
+@media (hover: hover) and (pointer: fine) {
+ html[data-pw2-rpg] { --cursor-rpg: url("./cursor-oro-flecha.png") 4 3, auto; --cursor-accion: url("./cursor-oro-mano.png") 15 3, pointer; }
+ html[data-pw2-rpg], html[data-pw2-rpg] body,
+ html[data-pw2-rpg] :is(main,canvas,dialog,button:disabled,button[aria-disabled=true],[role=button][aria-disabled=true]) {
+  cursor: var(--cursor-rpg);
+ }
+ html[data-pw2-rpg] :is(button:enabled:not([aria-disabled=true]),a[href],summary,[role=button]:not([aria-disabled=true]),canvas.cursor-seleccion) {
+  cursor: var(--cursor-accion);
+ }
+ html[data-pw2-rpg] :is(button:enabled:not([aria-disabled=true]),a[href],summary,[role=button]:not([aria-disabled=true]),button:disabled,button[aria-disabled=true]) * {
+  cursor: inherit;
+ }
+}

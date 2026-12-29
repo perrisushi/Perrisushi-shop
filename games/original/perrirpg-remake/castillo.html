@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es" data-pw2-rpg>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PerriRPG · Sala I</title><link rel="stylesheet" href="sala.css"><link rel="stylesheet" href="cursor-rpg.css"></head>
+<body>
+<main><section class="scene" aria-label="Primera sala del castillo">
+ <img class="mapa" src="castillo-4k.webp" alt="">
+ <canvas class="sprites" width="960" height="540" aria-hidden="true"></canvas>
+ <header class="hid"><span>Castillo · Sala I</span></header>
+ <button type="button" class="npc-hit" data-npc="tasador" aria-label="Hablar con el tasador"></button>
+ <button type="button" class="npc-hit" data-npc="armero" aria-label="Hablar con el armero"></button>
+ <button type="button" class="menu-pc" aria-label="Abrir menú del jugador" title="Atajo: M"><span aria-hidden="true">☰</span> Menú</button>
+ <div class="controles"><kbd>Clic izquierdo</kbd> Mover / interactuar</div>
+ <div class="controles-movil">
+  <div class="acciones-movil">
+   <button type="button" class="boton-movil" data-accion="interactuar" aria-label="Interactuar o aceptar"><b>A</b><span>Acción</span></button>
+   <button type="button" class="boton-movil" data-accion="menu" aria-label="Abrir menú"><b>☰</b><span>Menú</span></button>
+  </div>
+  <div class="joystick" role="group" aria-label="Joystick de movimiento"><div class="mando"></div></div>
+ </div>
+ <div class="interaccion" aria-live="polite"></div>
+ <dialog aria-labelledby="nombre"><button type="button" class="cerrar" aria-label="Cerrar">×</button><div class="clase"></div><h1 id="nombre"></h1><p class="texto"></p><section class="caja-comercio" hidden><div class="barra-comercio"><div class="pestanas"></div><div class="saldo"></div></div><div class="lista"></div><p class="resultado-comercio" role="status"></p></section><section class="menu-juego" aria-label="Inventario del jugador" hidden>
+   <div class="libro-jugador">
+    <section class="hoja equipo-jugador" aria-labelledby="tit-equipo"><h2 id="tit-equipo">Equipo</h2>
+      <div class="retrato-jugador"><canvas width="86" height="88" aria-hidden="true"></canvas></div>
+      <div class="huecos-equipo"></div>
+    </section>
+    <section class="hoja arsenal-jugador" aria-labelledby="tit-armas"><h2 id="tit-armas">Inventario de armas</h2><div class="lista-armas"></div>
+      <div class="otros-consumibles" hidden><h3>Consumibles</h3><div class="lista-consumibles"></div></div>
+    </section>
+    <section class="hoja botin-jugador" aria-labelledby="tit-monstruos"><h2 id="tit-monstruos">Objetos de monstruos</h2><div class="lista-monstruos"></div></section>
+   </div>
+   <p class="equipo-aviso" role="status"></p>
+  </section><div class="pie-dialogo"><div class="acciones-dialogo"><button type="button" class="boton-movil" data-accion="aceptar" aria-label="Aceptar selección"><b>A</b><span>Aceptar</span></button><button type="button" class="boton-movil" data-accion="menu-dialogo" aria-label="Menú del juego"><b>☰</b><span>Menú</span></button></div><button class="continuar volver" type="button">Volver a la sala</button></div></dialog>
+ <dialog class="reto-jefe" id="reto-cangrosio" aria-labelledby="reto-nombre" aria-describedby="reto-pregunta">
+  <div class="reto-cabecera">
+   <div><h1 id="reto-nombre">Rey Cangrosio IV</h1><p id="reto-pregunta">¿Quieres combatir contra él?</p></div>
+  </div>
+  <div class="reto-opciones">
+   <button class="reto-si" type="button">Sí, combatir</button>
+   <button class="reto-no" type="button">No estoy preparado</button>
+  </div>
+ </dialog>
+</section></main>
+<script src="puestos-atlas.js"></script><script src="npc-atlas.js"></script><script src="atlas.js"></script><script src="viajero-marcha.js"></script><script src="atlas-diagonales.js"></script><script src="sala-mapa.js"></script><script src="portal.js"></script><script src="portal-salida.js"></script><script src="antorchas.js"></script><script src="catalogo.js"></script><script src="rpg-online.js"></script><script src="botin-jefes.js"></script><script src="comercio.js"></script><script src="ventana-tienda.js"></script><script src="menu-jugador.js"></script><script src="cangrosio-reposo.js"></script><script src="sala.js"></script>
+</body></html>

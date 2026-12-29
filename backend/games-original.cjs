@@ -1,3 +1,4 @@
+const rpgRemake = require('./rpg-remake/combate.cjs');
 const petRemake = require('./pet-remake/acciones.cjs');
 const petShop = require('./pet-remake/tienda.cjs');
 const petStats = require('./pet-remake/estadisticas.cjs');
@@ -3742,6 +3743,7 @@ async function buildRpgState(nick) {
   Object.entries(PERRIRPG_GLOBAL_ITEM_KEYS).forEach(([itemId, inventoryKey]) => {
     rpgInventory[itemId] = Math.max(0, toNumber(shopInventory[inventoryKey]));
   });
+  rpgInventory["boss-reward-royal-claw"] = Math.max(0,toNumber(shopInventory.pinzaReal));
 
   return {
     nick: normalizedNick,
@@ -3767,7 +3769,7 @@ async function buildRpgState(nick) {
       round: Math.max(1, toNumber(combatState.round_number)),
       playerHp: Number(combatState.player_hp || 0),
       playerMaxHp: Number(combatState.player_max_hp || 0),
-      enemyHp: Number(combatState.enemy_hp || 5000),
+      enemyHp: Number(combatState.enemy_hp ?? 5000),
       enemyMaxHp: Number(combatState.enemy_max_hp || 5000),
       undead: Boolean(combatState.is_undead),
       playerStatuses: Array.isArray(combatState.player_statuses) ? combatState.player_statuses : [],
@@ -4435,7 +4437,7 @@ async function publicShopRpgConsume(sessionToken, itemId) {
   const catalogItem = await fetchRow("shop_rpg_catalog", {
     filters: { item_id: `eq.${String(itemId || "").trim()}`, enabled: "eq.true" }
   });
-  if (!catalogItem || catalogItem.kind === "armor") return { ok: false, error: "invalid_item" };
+  if (!catalogItem || !["weapon","shield","potion"].includes(catalogItem.kind)) return { ok: false, error: "invalid_item" };
   const globalInventoryKey = PERRIRPG_GLOBAL_ITEM_KEYS[String(catalogItem.item_id || "")];
   if (globalInventoryKey) {
     return withNickLock(sessionResult.nick, async () => {
@@ -4639,15 +4641,75 @@ function maximumVerifiedRpgWeaponDamage(catalogItem) {
   return Math.ceil((baseDamage + 250) * hits * 3);
 }
 
+const RPG_SERVER_MARK = 'perrirpg-remake-server-v1';
+function rpgServerSnapshot(row){
+ return Array.isArray(row?.enemy_statuses)?row.enemy_statuses.find(entry=>entry?.id===RPG_SERVER_MARK)?.snapshot??null:null;
+}
+async function publicShopRpgRemake(sessionToken,action){
+ const who=await requireSession(sessionToken);
+ if(!who.ok)return who;
+ if(!action||!['start','turn','leave'].includes(action.op)||
+    Object.keys(action).some(k=>!['op','id','round','items'].includes(k)))return {ok:false,error:'invalid_request'};
+ const nick=who.nick;
+ const filter={nick:`eq.${nick}`};
+ const row=await fetchRow('shop_rpg_combat_state',{filters:filter});
+ const active=rpgServerSnapshot(row);
+ if(action.op==='leave'){
+  if(!active||active.id!==action.id)return {ok:false,error:'rpg_stale_turn'};
+  await deleteRows('shop_rpg_combat_state',filter,{returning:'minimal'});
+  return {ok:true};
+ }
+ const data=await buildRpgState(nick);
+ const payload=async(state,reset)=>{
+  await upsertRow('shop_rpg_combat_state',{
+   nick,round_number:state.round,player_hp:state.player.hp,player_max_hp:state.player.maxHp,
+   enemy_hp:state.enemy.hp,enemy_max_hp:state.enemy.maxHp,is_undead:state.player.undead,
+   player_statuses:[],enemy_statuses:[{id:RPG_SERVER_MARK,snapshot:state}],
+   combat_log:state.events.map(e=>e.message).slice(-20),updated_at:nowIso(),
+   ...(reset?{reward_claimed:false}:{})
+  },'nick',{returning:'minimal'});
+ };
+ const result=(state,current,reward=null)=>({
+  ok:true,state,nick,catalog:current.catalog,inventory:current.inventory,loadout:current.loadout,reward
+ });
+ if(action.op==='start'){
+  if(active&&!active.result)return result(active,data);
+  if(!data.loadout.some(id=>data.inventory[id]>0&&data.catalog.some(i=>i.id===id&&i.kind==='weapon')))return {ok:false,error:'rpg_prepare_weapon'};
+  const created=rpgRemake.nueva({...data,id:crypto.randomUUID()});
+  await payload(created,true);
+  return result(created,data);
+ }
+ if(!active||action.id!==active.id||action.round!==active.round||active.result)return {ok:false,error:'rpg_stale_turn'};
+ const plan=rpgRemake.validar(active,action.items,data.catalog,data.inventory,data.loadout);
+ if(!plan.ok)return plan;
+ const {next,used}=rpgRemake.resolver(active,plan);
+ for(const id of used){
+  const consume=await publicShopRpgConsume(sessionToken,id);
+  if(!consume.ok)return consume;
+ }
+ await payload(next,false);
+ let reward=null;
+ if(next.result==='victory'){
+  reward=await supabaseRequest('rpc/shop_rpg_claim_boss_reward',{method:'POST',body:JSON.stringify({p_nick:nick})});
+  if(!reward?.ok||!reward.granted)return {ok:false,error:'rpg_reward_failed'};
+  await appendActivity(nick,'PerriRPG','Rey Cangrosio IV derrotado',`Victoria en la ronda ${next.round}`);
+  const inventory=await getInventory(nick),profile=await getProfile(nick);
+  const a=await syncAchievementSystem(nick,inventory,profile);
+  await touchPublicUser(nick,inventory,a.profile);
+ }
+ return result(next,await buildRpgState(nick),reward);
+}
+
 async function publicShopRpgSaveCombat(sessionToken, combat) {
   const sessionResult = await requireSession(sessionToken);
   if (!sessionResult.ok) return sessionResult;
   const safeCombat = combat && typeof combat === "object" ? combat : {};
   return withNickLock(`rpg-combat:${sessionResult.nick}`, async () => {
   const previousCombat = await fetchRow("shop_rpg_combat_state", {
-    select: "enemy_hp,enemy_max_hp,player_hp,player_max_hp,round_number,updated_at",
+    select: "enemy_hp,enemy_max_hp,player_hp,player_max_hp,round_number,updated_at,enemy_statuses",
     filters: { nick: `eq.${sessionResult.nick}` }
   });
+  if (rpgServerSnapshot(previousCombat) || (Array.isArray(safeCombat.enemyStatuses)&&safeCombat.enemyStatuses.some(s => s?.id === RPG_SERVER_MARK))) return {ok:false,error:"rpg_server_managed"};
   const row = {
     nick: sessionResult.nick,
     round_number: Math.floor(boundedNumber(safeCombat.round, 1, 10000, 1)),
@@ -4730,7 +4792,9 @@ async function publicShopRpgClearCombat(sessionToken) {
   const sessionResult = await requireSession(sessionToken);
   if (!sessionResult.ok) return sessionResult;
   return withNickLock(`rpg-combat:${sessionResult.nick}`, async () => {
-    await deleteRows("shop_rpg_combat_state", { nick: `eq.${sessionResult.nick}` }, { returning: "minimal" });
+    const filter={nick:`eq.${sessionResult.nick}`};
+    if(rpgServerSnapshot(await fetchRow("shop_rpg_combat_state",{filters:filter})))return {ok:false,error:"rpg_server_managed"};
+    await deleteRows("shop_rpg_combat_state",filter,{ returning: "minimal" });
     return { ok: true };
   });
 }
@@ -6794,6 +6858,8 @@ async function handleShopAction(payload) {
       return publicShopRpgSetLoadout(payload.sessionToken, payload.itemId, payload.enabled);
     case "publicShopRpgConsume":
       return publicShopRpgConsume(payload.sessionToken, payload.itemId);
+    case "publicShopRpgRemake":
+      return publicShopRpgRemake(payload.sessionToken,payload.rpgAction);
     case "publicShopRpgSaveCombat":
       return publicShopRpgSaveCombat(payload.sessionToken, payload.combat);
     case "publicShopRpgClearCombat":

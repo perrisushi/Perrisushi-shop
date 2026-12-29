@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es" data-pw2-rpg>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Rey Cangrosio IV · PerriRPG</title><link rel="stylesheet" href="duelo.css"><link rel="stylesheet" href="../cursor-rpg.css"></head>
+<body>
+<main class="escena" aria-label="Vista de combate de PerriRPG">
+  <img class="fondo" src="duelo.webp" alt="">
+  <div class="luz" aria-hidden="true"></div>
+  <div class="enfrente">
+    <div class="sombra" aria-hidden="true"></div>
+    <canvas class="rey" width="448" height="360" role="img" aria-label="Rey Cangrosio IV mirando de frente"></canvas>
+  </div>
+  <header class="jefe" aria-label="Vida del jefe">
+    <div class="jefe-datos"><svg class="blason" viewBox="0 0 16 16" aria-hidden="true"><path fill="#9a6031" d="M1 4h3V2h8v2h3v7h-2v2h-2v2H5v-2H3v-2H1z"/><path fill="#edc47a" d="M3 5h2v2h2V5h2v2h2V5h2v5H3z"/><path fill="#fbe1a2" d="M3 11h10v1H3z"/></svg><h1>Rey Cangrosio IV</h1><span>2.500 / 2.500</span></div>
+    <div class="barra rojo" role="meter" aria-label="Vida de Cangrosio" aria-valuemin="0" aria-valuemax="2500" aria-valuenow="2500"><i></i></div>
+  </header>
+  <span class="ronda">Nivel 1</span><button type="button" class="salir-combate" aria-label="Salir del combate">×</button><div class="escudo-jefe" hidden><span>Caparazón Real</span><div class="barra azul"><i></i></div></div>
+  <section class="panel" aria-label="Menú de combate">
+    <div class="jugador">
+      <svg class="corazon" viewBox="0 0 16 16" aria-hidden="true"><path fill="#412c26" d="M2 3h4v1h4V3h4v2h2v5h-2v2h-2v2h-2v2H6v-2H4v-2H2v-2H0V5h2z"/><path fill="#e89b7b" d="M2 5h2V4h2v2h4V4h2v1h2v5h-2v2h-2v2H6v-2H4v-2H2z"/><path fill="#ffd7a9" d="M3 6h3v2H3z"/></svg><div class="jugador-datos"><strong><span class="nick-vida">Jugador</span><span class="separador-vida" aria-hidden="true"> · </span><span class="nombre-vida">Vida</span></strong><span>175 / 175</span></div>
+      <div class="barra verde" role="meter" aria-label="Vida del jugador" aria-valuemin="0" aria-valuemax="175" aria-valuenow="175"><i></i></div>
+    </div>
+    <div class="acciones">
+      <div class="comandos" role="group" aria-label="Tipos de acción">
+        <button type="button" class="comando" data-tipo="ataque" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 1h2v4l-7 7-2-2-4 4H1v-1l4-4-2-2 2-2 2 2z" fill="#e1bb79"/><path d="M13 2h1v2l-6 6-2-2z" fill="#fff2c0"/></svg>Ataque</button>
+        <button type="button" class="comando" data-tipo="defensa" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#b9cedf" d="M2 3h4V1h4v2h4v7h-1v2h-2v2H9v1H7v-1H5v-2H3v-2H2z"/><path fill="#5b83a6" d="M4 5h4V3h1v2h3v5h-1v1H9v2H7v-2H5v-1H4z"/></svg>Defenderse</button>
+        <button type="button" class="comando" data-tipo="objetos" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#e9c69d" d="M5 1h6v4h-1v2h2v2h2v4h-2v2H4v-2H2V9h2V7h2V5H5z"/><path fill="#d86366" d="M4 10h8v3h-1v1H5v-1H4z"/><path fill="#804652" d="M6 2h4v2H6z"/></svg>Objetos</button>
+      </div>
+      <div class="turno">
+        <div class="casillas" aria-label="Acciones elegidas">
+          <button type="button" class="casilla" data-slot="0" aria-label="Acción 1" disabled><b>1</b><span>· · ·</span></button>
+          <button type="button" class="casilla" data-slot="1" aria-label="Acción 2" disabled><b>2</b><span>· · ·</span></button>
+        </div>
+        <button type="button" class="usar" disabled>Usar</button>
+      </div>
+      <div class="selector" aria-label="Objetos para la acción" hidden></div>
+      <p class="mensaje" role="status" hidden></p>
+    </div>
+  </section>
+</main>
+<script src="../rpg-online.js"></script><script src="../cangrosio-reposo.js"></script><script src="animacion-combate.js"></script><script defer src="duelo.js"></script>
+</body></html>
