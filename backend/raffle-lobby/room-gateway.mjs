@@ -2,8 +2,9 @@ import {WebSocketServer} from 'ws';
 import {RaffleLobby} from './room-engine.mjs';
 export function createRaffleLobbyGateway({authorize,origin,proxyCheck=()=>true,now=Date.now}){
  const wss=new WebSocketServer({noServer:true,maxPayload:1024,perMessageDeflate:false});
- const rounds=new Map(),clients=new Map();let previous=now();
- const safe=(ws,m)=>{if(ws.readyState===1&&ws.bufferedAmount<100000)ws.send(JSON.stringify(m))};
+ const rounds=new Map(),clients=new Map();let previous=performance.now(),acc=0,lastBroadcast=0;
+ // PerriLand: simulación 60 Hz, snapshots 30 Hz, máximos de 6 pasos de recuperación.
+ const safe=(ws,m)=>{if(ws.readyState!==1)return;if(ws.bufferedAmount>512*1024){ws.close(1013,'slow_connection');return;}if(ws.bufferedAmount<128*1024)ws.send(JSON.stringify(m));};
  function drop(ws){const c=clients.get(ws);if(!c)return;clients.delete(ws);if(c.round.clients.get(c.id)===ws){c.round.clients.delete(c.id);c.round.engine.remove(c.id);if(!c.round.clients.size)rounds.delete(c.round.id);}}
  function accept(req,socket,head){
   const reject=()=>{if(!socket.destroyed){socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');socket.destroy()}};
@@ -15,15 +16,15 @@ export function createRaffleLobbyGateway({authorize,origin,proxyCheck=()=>true,n
    if(round.clients.size>=200&&!round.clients.has(info.id))return reject();
    wss.handleUpgrade(req,socket,head,ws=>{
     round.meta=info.meta??round.meta;const existing=round.clients.get(info.id);if(existing){drop(existing);existing.close(1000,'replaced');rounds.set(round.id,round);}
-    const p=round.engine.add(info.id,info),client={id:info.id,req,round,check:now(),rateAt:now(),rate:0};clients.set(ws,client);round.clients.set(info.id,ws);
+    const p=round.engine.add(info.id,info),client={id:info.id,req,round,check:now(),rateAt:now(),rate:0,ack:0,failures:0,nextCheck:now()+4000+Math.random()*2000};clients.set(ws,client);round.clients.set(info.id,ws);
     ws.on('error',()=>{});ws.on('close',()=>drop(ws));
-    ws.on('message',raw=>{if(!clients.has(ws))return;const t=now();if(t-client.rateAt>=1000){client.rateAt=t;client.rate=0;}if(++client.rate>45){ws.close(1008,'rate');return}try{const m=JSON.parse(raw.toString());round.engine.input(p.id,m)}catch{ws.close(1008,'invalid')}});
+    ws.on('message',raw=>{if(!clients.has(ws))return;const t=now();if(t-client.rateAt>=1000){client.rateAt=t;client.rate=0;}if(++client.rate>60){ws.close(1008,'rate');return}try{const m=JSON.parse(raw.toString());if(m?.type==='ping'&&Number.isFinite(m.sentAt)){safe(ws,{type:'pong',sentAt:m.sentAt});return;}if(Number.isSafeInteger(m.seq)){if(m.seq<=client.ack)return;client.ack=m.seq;}round.engine.input(p.id,m)}catch{ws.close(1008,'invalid')}});
     safe(ws,{type:'welcome',id:info.id,roundId:info.roundId});
    });
   }catch{reject()}})();return true;
  }
- const tick=setInterval(()=>{const t=now(),dt=t-previous;previous=t;for(const round of rounds.values()){round.engine.step(dt);const snap={type:'state',players:round.engine.snapshot(),meta:round.meta};for(const ws of round.clients.values())safe(ws,snap)}},50);tick.unref();
+ const tick=setInterval(()=>{const t=performance.now();acc=Math.min(100,acc+Math.max(0,Math.min(100,t-previous)));previous=t;const step=1000/60;let steps=Math.min(6,Math.floor(acc/step));acc-=steps*step;for(const round of rounds.values()){for(let i=0;i<steps;i++)round.engine.step(step);}if(t-lastBroadcast>=1000/30-1){lastBroadcast=t;for(const round of rounds.values()){const snap={type:'state',time:round.engine.clock/1000,players:round.engine.snapshot(),meta:round.meta};for(const ws of round.clients.values())safe(ws,{...snap,inputAck:clients.get(ws)?.ack??0});}}},8);tick.unref();
  // Revoke removed users, expired sessions, and finished/changed rounds on the server.
- const check=setInterval(()=>{for(const [ws,c] of clients){if(c.checking)continue;c.checking=true;Promise.resolve(authorize(c.req)).then(info=>{if(!clients.has(ws))return;if(!info||info.id!==c.id||info.roundId!==c.round.id||(!info.admin&&!(info.tickets>0))){ws.close(1008,'room_access');return}const p=c.round.engine.players.get(c.id);if(p){p.tickets=info.tickets;p.composition=info.composition??null;c.round.meta=info.meta??c.round.meta;}}).catch(()=>ws.close(1013,'room_unavailable')).finally(()=>{c.checking=false})}},5000);check.unref();
+ const check=setInterval(()=>{for(const [ws,c] of clients){if(c.checking||now()<c.nextCheck)continue;c.checking=true;c.nextCheck=now()+5000;Promise.resolve(authorize(c.req)).then(info=>{if(!clients.has(ws))return;if(!info||info.id!==c.id||info.roundId!==c.round.id||(!info.admin&&!(info.tickets>0))){ws.close(1008,'room_access');return}c.failures=0;const p=c.round.engine.players.get(c.id);if(p){p.tickets=info.tickets;p.composition=info.composition??null;c.round.meta=info.meta??c.round.meta;}}).catch(()=>{if(++c.failures>=2)ws.close(1013,'room_unavailable')}).finally(()=>{c.checking=false})}},500);check.unref();
  return {accept,close:async()=>{clearInterval(tick);clearInterval(check);for(const ws of clients.keys())ws.terminate();await new Promise(r=>wss.close(r))}};
 }

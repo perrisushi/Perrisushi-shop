@@ -36,7 +36,7 @@ export class RaffleLobby {
   const ordered=[...this.players.values()].sort((a,b)=>a.z-b.z);
   for(const p of ordered){
    if(p.grab&&this.clock>=p.grabUntil)this.release(p);
-   if(this.clock-p.lastInput>400)p.dx=p.dy=0;
+   if(this.clock-p.lastInput>700)p.dx=p.dy=0;
    if(p.heldBy){p.z=p.vz=0;p.support=null;continue;}
    const mx=(p.dx*SPEED+p.pushX)*dt,my=(p.dy*SPEED+p.pushY)*dt;
    const below=this.players.get(p.support);
@@ -67,5 +67,5 @@ export class RaffleLobby {
    if(chosen){bound(q,...chosen);q.z=q.vz=0;q.support=null;}else {this.release(p);}
   }
  }
- snapshot(){return [...this.players.values()].map(({id,nick,tickets,composition,x,y,dx,dy,grab,heldBy,pushX,pushY,z,support})=>({id,nick,tickets,composition,x,y,moving:!!(dx||dy||Math.abs(pushX)>1||Math.abs(pushY)>1),grab,heldBy,z,support}));}
+ snapshot(){return [...this.players.values()].map(({id,nick,tickets,composition,x,y,dx,dy,grab,heldBy,pushX,pushY,z,vz,support})=>({id,nick,tickets,composition,x,y,moving:!!(dx||dy||Math.abs(pushX)>1||Math.abs(pushY)>1),grab,heldBy,z,vz,dx,dy,pushX,pushY,support}));}
 }
