@@ -23,7 +23,7 @@ export function validateManagement(body){
  }
  if(!['save','open','close','draw','archive'].includes(body.mode))fail(400,'invalid_request');op.mode=body.mode;
  if(op.mode==='save'){
-  if(!['boleto_sorteo2','mini_sorteo'].includes(body.ticketField))fail(400,'invalid_request');
+  if(!['boleto_sorteo3','mini_sorteo'].includes(body.ticketField))fail(400,'invalid_request');
   Object.assign(op,{name:text(body.name),season:text(body.season),ticketField:body.ticketField,opensAt:date(body.opensAt),closesAt:date(body.closesAt)});if(Date.parse(op.closesAt)<=Date.parse(op.opensAt))fail(400,'invalid_request');
  }else if(['name','season','ticketField','opensAt','closesAt'].some(k=>Object.hasOwn(body,k)))fail(400,'invalid_request');
  return op;

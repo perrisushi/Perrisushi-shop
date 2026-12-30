@@ -88,7 +88,7 @@ export function createAdministration({pool,sourceCompatible=true,moderation,cosm
     return {items:rows.slice(0,25),next:rows.length>25?Buffer.from(JSON.stringify({date:rows[24].created_at,id:rows[24].operation_id})).toString('base64url'):null};
    }
    if(kind==='store')return {logos:(await c.query('SELECT logo_id,name,enabled,sort_order FROM public.shop_logo_catalog ORDER BY sort_order,logo_id')).rows};
-   const columns=(await c.query("SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name='shop_inventories' AND column_name IN ('boleto_sorteo1','boleto_sorteo2','mini_sorteo') ORDER BY column_name")).rows.map(r=>r.column_name);
+   const columns=(await c.query("SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name='shop_inventories' AND column_name IN ('boleto_sorteo3','mini_sorteo') ORDER BY column_name")).rows.map(r=>r.column_name);
    const totals=columns.length?(await c.query('SELECT '+columns.map(k=>'coalesce(sum("'+k+'"),0)::text AS "'+k+'"').join(',')+' FROM public.shop_inventories')).rows[0]:{};
    const operations=(await c.query("SELECT operation_id,nick,created_at FROM public.shop_operations WHERE action='raffle-buy' ORDER BY created_at DESC,operation_id DESC LIMIT 25")).rows;
    return {totals,operations};

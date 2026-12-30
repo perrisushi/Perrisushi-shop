@@ -89,10 +89,10 @@ export function createPerruletas({pool, moderation, obsKeys = {}, schemaReady = 
       const record = wheel4.validRecord({...wheel4.emptyRecord(), direct: p.direct_tickets, spins: 1});
       const expected = wheel4.prizeAtRotation(record, spin.final_rotation);
       if (expected !== spin.prize_kind) fail(503, 'perruletas_unavailable');
-      const field = {ticket:'boleto_sorteo1', chest:'perri_cofres', coins:'monedas', gems:'bolsa_gemas'}[expected];
-      const inventory = (await c.query('SELECT boleto_sorteo1,boleto_sorteo2,monedas,perri_cofres,bolsa_gemas FROM public.shop_inventories WHERE nick=$1 FOR UPDATE', [u.nick])).rows[0];
+      const field = {ticket:'boleto_sorteo3', chest:'perri_cofres', coins:'monedas', gems:'bolsa_gemas'}[expected];
+      const inventory = (await c.query('SELECT boleto_sorteo3,monedas,perri_cofres,bolsa_gemas FROM public.shop_inventories WHERE nick=$1 FOR UPDATE', [u.nick])).rows[0];
       if (!inventory) fail(409, 'inventory_missing');
-      if (expected === 'ticket' && (p.direct_tickets >= 3 || Number(inventory.boleto_sorteo1) + Number(inventory.boleto_sorteo2) >= 7)) fail(409, 'ticket_limit');
+      if (expected === 'ticket' && (p.direct_tickets >= 3 || Number(inventory.boleto_sorteo3) >= 7)) fail(409, 'ticket_limit');
       if (Number(inventory[field]) >= MAX_INT) fail(409, 'invalid_balance');
       await c.query('UPDATE public.shop_inventories SET ' + field + '=' + field + '+1,updated_at=now() WHERE nick=$1', [u.nick]);
       if (expected === 'ticket') await c.query('UPDATE public.pw2_perruleta_progress SET direct_tickets=direct_tickets+1,updated_at=now() WHERE round_id=$1 AND user_id=$2', [r.id, spin.user_id]);
@@ -148,13 +148,13 @@ export function createPerruletas({pool, moderation, obsKeys = {}, schemaReady = 
       if (!u) fail(403,'account_inactive');
       const p=await progress(c,r.id,u.id,true);
       if (p.fragment_ticket || p.direct_tickets+p.pc_tickets+1>7) fail(409,'ticket_limit');
-      const inventory=(await c.query('SELECT mini_sorteo,boleto_sorteo2 FROM public.shop_inventories WHERE nick=$1 FOR UPDATE',[u.nick])).rows[0];
+      const inventory=(await c.query('SELECT mini_sorteo,boleto_sorteo3 FROM public.shop_inventories WHERE nick=$1 FOR UPDATE',[u.nick])).rows[0];
       if (!inventory) fail(409,'inventory_missing');
       if (p.fragments_obtained<3 || inventory.mini_sorteo<3) fail(409,'insufficient_tickets');
-      if (inventory.boleto_sorteo2>=4) fail(409,'ticket_limit');
-      await c.query('UPDATE public.shop_inventories SET mini_sorteo=mini_sorteo-3,boleto_sorteo2=boleto_sorteo2+1,updated_at=now() WHERE nick=$1',[u.nick]);
+      if (inventory.boleto_sorteo3>=7) fail(409,'ticket_limit');
+      await c.query('UPDATE public.shop_inventories SET mini_sorteo=mini_sorteo-3,boleto_sorteo3=boleto_sorteo3+1,updated_at=now() WHERE nick=$1',[u.nick]);
       await c.query('UPDATE public.pw2_perruleta_progress SET fragment_ticket=true,updated_at=now() WHERE round_id=$1 AND user_id=$2',[r.id,u.id]);
-      const result={ok:true,fragmentTicket:true,tickets:Number(inventory.boleto_sorteo2)+1,fragments:Number(inventory.mini_sorteo)-3};
+      const result={ok:true,fragmentTicket:true,tickets:Number(inventory.boleto_sorteo3)+1,fragments:Number(inventory.mini_sorteo)-3};
       await audit(c,r,user.nick,u.id,'redeem-fragments',{operationId:body.operationId,result});
       return result;
     }, true);
@@ -166,7 +166,7 @@ export function createPerruletas({pool, moderation, obsKeys = {}, schemaReady = 
   async function roomParticipants(c,r){
     return (await c.query(`WITH latest AS (
       SELECT DISTINCT ON (user_id) user_id,(details->>'tickets')::int AS entered
-      FROM public.pw2_perruleta_audit WHERE round_id=$1 AND action='room-entry' ORDER BY user_id,id DESC
+      FROM public.pw2_perruleta_audit WHERE round_id=$1 AND action='room-entry' AND details->>'ticketVersion'='3' ORDER BY user_id,id DESC
     ), eligible AS (SELECT u.id,u.nick `+eligibleUsers+`)
     SELECT u.id AS user_id,u.nick,least(l.entered,p.direct_tickets+p.pc_tickets+p.fragment_ticket::int) AS tickets
     FROM latest l JOIN eligible u ON u.id=l.user_id
@@ -181,7 +181,7 @@ export function createPerruletas({pool, moderation, obsKeys = {}, schemaReady = 
         coalesce((e.details->>'tickets')::int,0) entered,coalesce((e.details->>'removed')::boolean,false) removed
         FROM public.pw2_perruleta_users u
         LEFT JOIN public.pw2_perruleta_progress p ON p.user_id=u.id AND p.round_id=$1
-        LEFT JOIN LATERAL (SELECT details FROM public.pw2_perruleta_audit WHERE round_id=$1 AND user_id=u.id AND action='room-entry' ORDER BY id DESC LIMIT 1) e ON true
+        LEFT JOIN LATERAL (SELECT details FROM public.pw2_perruleta_audit WHERE round_id=$1 AND user_id=u.id AND action='room-entry' AND details->>'ticketVersion'='3' ORDER BY id DESC LIMIT 1) e ON true
         WHERE u.nick=$2`,[r.id,user.nick])).rows[0]??{available:0,entered:0,removed:false};
       const participants=phase==='standby'?[]:await roomParticipants(c,r);
       const winner=r.winner_user_id?(await c.query('SELECT nick FROM public.pw2_perruleta_users WHERE id=$1',[r.winner_user_id])).rows[0]?.nick:null;
@@ -222,9 +222,9 @@ export function createPerruletas({pool, moderation, obsKeys = {}, schemaReady = 
       if(!u)fail(404,'not_found');
       const p=await progress(c,r.id,u.id,true);
       if(tickets>p.direct_tickets+p.pc_tickets+Number(p.fragment_ticket))fail(409,'insufficient_tickets');
-      const last=(await c.query("SELECT details FROM public.pw2_perruleta_audit WHERE round_id=$1 AND user_id=$2 AND action='room-entry' ORDER BY id DESC LIMIT 1",[r.id,u.id])).rows[0];
+      const last=(await c.query("SELECT details FROM public.pw2_perruleta_audit WHERE round_id=$1 AND user_id=$2 AND action='room-entry' AND details->>'ticketVersion'='3' ORDER BY id DESC LIMIT 1",[r.id,u.id])).rows[0];
       if(self&&last?.details.removed===true)fail(403,'room_removed');
-      await audit(c,r,user.nick,u.id,key,{op,target,tickets,removed:op==='remove',operationId});
+      await audit(c,r,user.nick,u.id,key,{op,target,tickets,removed:op==='remove',operationId,ticketVersion:3});
       return {ok:true};
     },self);
   }
@@ -265,7 +265,7 @@ export function createPerruletas({pool, moderation, obsKeys = {}, schemaReady = 
         if (body.confirmed !== true) fail(400, 'invalid_request');
         const pending = (await c.query('SELECT 1 FROM public.pw2_perruleta_spins WHERE game=$1 AND awarded_at IS NULL', [game])).rows[0];
         if (pending) fail(409, 'spin_pending');
-        if (game === 'v4') await c.query('UPDATE public.shop_inventories SET boleto_sorteo1=0,boleto_sorteo2=0,mini_sorteo=0,updated_at=now() WHERE boleto_sorteo1<>0 OR boleto_sorteo2<>0 OR mini_sorteo<>0');
+        if (game === 'v4') await c.query('UPDATE public.shop_inventories SET boleto_sorteo3=0,mini_sorteo=0,updated_at=now() WHERE boleto_sorteo3<>0 OR mini_sorteo<>0');
         if (r.status === 'active') await c.query("UPDATE public.pw2_perruleta_rounds SET status='closed',closed_at=now() WHERE id=$1", [r.id]);
         const next = (await c.query('INSERT INTO public.pw2_perruleta_rounds(game,number,title) VALUES($1,$2,$3) RETURNING id,number', [game, r.number + 1, game === 'v4' ? 'Sorteo ' + (r.number + 1) : 'Ronda ' + (r.number + 1)])).rows[0];
         result = {ok:true,roundId:next.id,number:next.number};
@@ -282,16 +282,16 @@ export function createPerruletas({pool, moderation, obsKeys = {}, schemaReady = 
           result = {ok:true,spins:3};
         } else if (action === 'redeemFragments') {
           if (game !== 'v4' || p.fragment_ticket || p.pc_tickets + 1 > 4 || p.direct_tickets + p.pc_tickets + 1 > 7) fail(409, 'ticket_limit');
-          const inventory = (await c.query('SELECT mini_sorteo,boleto_sorteo2 FROM public.shop_inventories WHERE nick=$1 FOR UPDATE', [u.nick])).rows[0];
-          if (!inventory || inventory.mini_sorteo < 3 || inventory.boleto_sorteo2 >= 4) fail(409, 'insufficient_tickets');
-          await c.query('UPDATE public.shop_inventories SET mini_sorteo=mini_sorteo-3,boleto_sorteo2=boleto_sorteo2+1,updated_at=now() WHERE nick=$1', [u.nick]);
+          const inventory = (await c.query('SELECT mini_sorteo,boleto_sorteo3 FROM public.shop_inventories WHERE nick=$1 FOR UPDATE', [u.nick])).rows[0];
+          if (!inventory || inventory.mini_sorteo < 3 || inventory.boleto_sorteo3 >= 7) fail(409, 'insufficient_tickets');
+          await c.query('UPDATE public.shop_inventories SET mini_sorteo=mini_sorteo-3,boleto_sorteo3=boleto_sorteo3+1,updated_at=now() WHERE nick=$1', [u.nick]);
           await c.query('UPDATE public.pw2_perruleta_progress SET fragment_ticket=true,updated_at=now() WHERE round_id=$1 AND user_id=$2', [r.id, u.id]);
           result = {ok:true,fragmentsUsed:3};
         } else if (action === 'spin') {
           if (game === 'v4' && p.spins_remaining < 1) fail(409, 'no_spins');
           if (game === 'v4' && p.direct_tickets < 3) {
-            const balances = (await c.query('SELECT boleto_sorteo1,boleto_sorteo2 FROM public.shop_inventories WHERE nick=$1 FOR UPDATE', [u.nick])).rows[0];
-            if (!balances || Number(balances.boleto_sorteo1) + Number(balances.boleto_sorteo2) >= 7) fail(409, 'ticket_limit');
+            const balances = (await c.query('SELECT boleto_sorteo3 FROM public.shop_inventories WHERE nick=$1 FOR UPDATE', [u.nick])).rows[0];
+            if (!balances || Number(balances.boleto_sorteo3) >= 7) fail(409, 'ticket_limit');
           }
           const active = (await c.query('SELECT 1 FROM public.pw2_perruleta_spins WHERE game=$1 AND awarded_at IS NULL', [game])).rows[0];
           if (active) fail(409, 'spin_pending');
@@ -314,13 +314,11 @@ export function createPerruletas({pool, moderation, obsKeys = {}, schemaReady = 
           if (game === 'v4') {
             if (value > 3 || body.field === 'direct_tickets' && value + p.pc_tickets + Number(p.fragment_ticket) > 7 || body.field === 'pc_tickets' && value + p.direct_tickets + Number(p.fragment_ticket) > 7) fail(409, 'ticket_limit');
             if (body.field !== 'spins_remaining') {
-              const inventory = (await c.query('SELECT boleto_sorteo1,boleto_sorteo2 FROM public.shop_inventories WHERE nick=$1 FOR UPDATE', [u.nick])).rows[0];
+              const inventory = (await c.query('SELECT boleto_sorteo3 FROM public.shop_inventories WHERE nick=$1 FOR UPDATE', [u.nick])).rows[0];
               if (!inventory) fail(409, 'inventory_missing');
-              const column = body.field === 'direct_tickets' ? 'boleto_sorteo1' : 'boleto_sorteo2';
-              const next = body.field === 'pc_tickets' ? value + Number(p.fragment_ticket) : value;
-              const other = Number(inventory[column === 'boleto_sorteo1' ? 'boleto_sorteo2' : 'boleto_sorteo1']);
-              if (next + other > 7 || (column === 'boleto_sorteo2' && next > 4)) fail(409, 'ticket_limit');
-              await c.query('UPDATE public.shop_inventories SET ' + column + '=$1,updated_at=now() WHERE nick=$2', [next,u.nick]);
+              const next = p.direct_tickets + p.pc_tickets + Number(p.fragment_ticket) - p[body.field] + value;
+              if (next > 7) fail(409, 'ticket_limit');
+              await c.query('UPDATE public.shop_inventories SET boleto_sorteo3=$1,updated_at=now() WHERE nick=$2', [next,u.nick]);
             }
             await c.query('UPDATE public.pw2_perruleta_progress SET ' + body.field + '=$1,updated_at=now() WHERE round_id=$2 AND user_id=$3', [value,r.id,u.id]);
           } else {

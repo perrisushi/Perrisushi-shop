@@ -12,7 +12,7 @@ test('los datos de servidor no se interpretan como HTML ni rutas de imagen arbit
  assert.equal(logoAsset({asset_path:'javascript:alert(1)'}),null);
 });
 test('los campos y cantidades del inventario permanecen sin normalización destructiva',()=>{
- setPageData('inventory',{status:'ready',inventory:{pc:0,monedas:0,espada:7,llaves:-2,boleto_sorteo1:4}});
+ setPageData('inventory',{status:'ready',inventory:{pc:0,monedas:0,espada:7,llaves:-2,boleto_sorteo3:4}});
  const html=renderLiveInventory();assert.ok(html.includes('data-live-item="espada"'));assert.ok(html.includes('>7</span>'));assert.ok(html.includes('>-2</span>'));assert.ok(!html.includes('cantidad de ejemplo'));
 });
 test('se mantienen los accesos originales de juegos y la composición del tablero',()=>{

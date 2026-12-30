@@ -15,14 +15,14 @@ test('C1-C8 conserva los bloques y elimina solo los rótulos señalados',async()
  assert.match(main,/data-action="album"/);assert.match(main,/data-action="history"/);assert.match(main,/data-game-help/);assert.match(main,/class="game-launch"/);
  setPageData('users',{status:'ready',items:[{nick:'Real',pc:8,logoId:'buho-1',achievements:['Logro'],selectedTitleId:'Logro'}]});
  setPageData('inventory',{status:'ready',inventory:{pc:2,monedas:3,pechera_sushi:4}});
- setPageData('shop',{status:'ready',randomKey:{inventoryRandomKey:1,tickets:{items:[]},claims:{items:[]}},raffles:{tickets:{boleto_sorteo1:0,boleto_sorteo2:2,mini_sorteo:0},operationsEnabled:true,policy:{price:3500,max:3}}});
- setPageData('raffles',{status:'ready',raffles:{tickets:{boleto_sorteo1:0,boleto_sorteo2:2,mini_sorteo:0},operationsEnabled:true,policy:{price:3500,max:3}}});
+ setPageData('shop',{status:'ready',randomKey:{inventoryRandomKey:1,tickets:{items:[]},claims:{items:[]}},raffles:{tickets:{boleto_sorteo3:2,mini_sorteo:0},operationsEnabled:true,policy:{price:3500,max:3}}});
+ setPageData('raffles',{status:'ready',raffles:{tickets:{boleto_sorteo3:2,mini_sorteo:0},operationsEnabled:true,policy:{price:3500,max:3}}});
  const users=renderLiveUsers(),inventory=renderLiveInventory(),shop=renderLiveShop(),raffles=renderLiveRaffles();
  assert.ok(!users.includes('SALA DE USUARIOS'));assert.ok(users.includes('Logro'));
  for(const text of ['MI INVENTARIO','Mis objetos','Selecciona un objeto','pw04-item-info'])assert.ok(!inventory.includes(text));
  assert.ok(inventory.includes('data-live-item="pechera_sushi"'));assert.ok(inventory.includes('>4</span>'));
  assert.ok(!shop.includes('TIENDA DE PERRISUSHI'));assert.ok(!shop.includes('<h2>Tienda'));assert.ok(!shop.includes('Se muestran el estado'));
- assert.match(raffles,/objeto-perriboleto\.png/);assert.doesNotMatch(raffles,/Tus boletos|Boleto de Sorteo 2|No tienes boletos de sorteo/);assert.ok(raffles.includes('Comprar boleto'));assert.ok(!shop.includes('Comprar boleto'));
+ assert.match(raffles,/objeto-perriboleto\.png/);assert.doesNotMatch(raffles,/Tus boletos|Boleto de Sorteo 2|No tienes boletos de sorteo/);assert.ok(raffles.includes('Comprar Boleto 3'));assert.ok(!shop.includes('Comprar Boleto 3'));
 });
 
 test('descripciones verificadas no se inventan para objetos desconocidos',async()=>{

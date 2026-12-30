@@ -152,7 +152,7 @@ export function createGames({pool,legacy,enabled=false,sourceCompatible=true,mod
      if(progress&&Number(progress.fragments_obtained)<3&&fragments&&Number(fragments.mini_sorteo)<3&&Math.random()<chance){
       await client.query('UPDATE public.pw2_perruleta_progress SET fragments_obtained=fragments_obtained+1,updated_at=now() WHERE round_id=$1 AND user_id=$2',[round.id,owner.id]);
       await client.query('UPDATE public.shop_inventories SET mini_sorteo=mini_sorteo+1,updated_at=now() WHERE nick=$1',[user.nick]);
-      const reward={kind:'miniSorteo',label:'1 Fragmento de Perriboleto',quantity:1,inventoryDelta:{miniSorteo:1}};
+      const reward={kind:'miniSorteo',label:'1 Fragmento de Boleto 3',quantity:1,inventoryDelta:{miniSorteo:1}};
       result.rewardBundle.rewards.push(reward);
       result.rewardBundle.bonusReward=reward;
       result.inventory.miniSorteo=Number(fragments.mini_sorteo)+1;

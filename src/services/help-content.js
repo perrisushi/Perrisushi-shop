@@ -3,12 +3,12 @@
 export const itemCatalog=Object.freeze({
   "perri_cofres": {
     "name": "Perricofres",
-    "description": "Al abrirlo, puede dar 1 fragmento de Perriboleto (5 %).",
+    "description": "Al abrirlo, puede dar 1 fragmento de Boleto 3 (5 %).",
     "image": "./public/assets/objeto-perricofre.png"
   },
   "perri_cofres_minijuego": {
     "name": "Perricofres de minijuego",
-    "description": "Se consiguen al ganar duelos. Al abrirlos, pueden dar 1 fragmento de Perriboleto (2,5 %).",
+    "description": "Se consiguen al ganar duelos. Al abrirlos, pueden dar 1 fragmento de Boleto 3 (2,5 %).",
     "image": "./public/assets/objeto-cofre-minijuego.webp"
   },
   "perricita": {
@@ -26,14 +26,14 @@ export const itemCatalog=Object.freeze({
     "description": "Se consume al lanzar un ataque en el minijuego de Ataque.",
     "image": "./public/assets/objeto-duelo.webp"
   },
-  "boleto_sorteo2": {
-    "name": "Boleto de Sorteo 2",
+  "boleto_sorteo3": {
+    "name": "Boleto 3",
     "description": "Participa en el mismo sorteo que los boletos de la Perruleta 4.0. Hasta 3 se compran con PC y 1 se obtiene al unir fragmentos.",
     "image": "./public/assets/objeto-perriboleto.png"
   },
   "mini_sorteo": {
-    "name": "Fragmento de Perriboleto",
-    "description": "Reúne 3 para canjearlos por 1 Boleto de Sorteo 2, una vez por sorteo. Puedes recibir hasta 3 fragmentos por sorteo.",
+    "name": "Fragmento de Boleto 3",
+    "description": "Reúne 3 para canjearlos por 1 Boleto 3, una vez por sorteo. Puedes recibir hasta 3 fragmentos por sorteo.",
     "image": "./public/assets/objeto-mini-sorteo.png"
   },
   "random_key": {

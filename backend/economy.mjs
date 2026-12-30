@@ -11,7 +11,7 @@ export function createEconomy({url,key,enabled=false,rafflePrice,raffleMax,displ
   }catch(error){if(error instanceof BackendError)throw error;throw new BackendError(503,'economy_unavailable')}
  }
  async function status(){if(!configured)return {enabled:false,raffleEnabled:false};
-  if(Date.now()-lastCheck>30000){try{const s=await rpc('pw2_economy_status');ready=s?.version===1&&s?.transactional===true}catch{ready=false}lastCheck=Date.now()}
+  if(Date.now()-lastCheck>30000){try{const s=await rpc('pw2_economy_status');ready=s?.version===3&&s?.transactional===true}catch{ready=false}lastCheck=Date.now()}
   const policy=Number.isSafeInteger(rafflePrice)&&rafflePrice>0&&rafflePrice<=2147483647&&Number.isSafeInteger(raffleMax)&&raffleMax>=1&&raffleMax<=4;
   return {enabled:ready,raffleEnabled:ready&&policy,...(ready&&policy?{price:rafflePrice,max:displayMax}:{})};
  }
@@ -19,7 +19,7 @@ export function createEconomy({url,key,enabled=false,rafflePrice,raffleMax,displ
   if(route!=='raffle-buy')throw new BackendError(403,'operation_disabled');
   const s=await status();if(!s.enabled||route==='raffle-buy'&&!s.raffleEnabled)throw new BackendError(403,'operation_disabled');
   const keys=route==='raffle-buy'?['idempotencyKey','raffleId']:['idempotencyKey'];
-  if(Object.keys(body).some(k=>!keys.includes(k))||typeof body.idempotencyKey!=='string'||!uuid.test(body.idempotencyKey)||route==='raffle-buy'&&body.raffleId!=='boletoSorteo2')throw new BackendError(400,'invalid_request');
+  if(Object.keys(body).some(k=>!keys.includes(k))||typeof body.idempotencyKey!=='string'||!uuid.test(body.idempotencyKey)||route==='raffle-buy'&&body.raffleId!=='boletoSorteo3')throw new BackendError(400,'invalid_request');
   const result=await rpc('pw2_economy_operation',{p_nick:nick,p_operation:body.idempotencyKey,p_action:route,p_price:route==='raffle-buy'?rafflePrice:null,p_max:route==='raffle-buy'?raffleMax:null});
   if(result?.ok!==true||String(result.operationId).toLowerCase()!==body.idempotencyKey.toLowerCase()||result.kind!==route)throw new BackendError(503,'economy_unavailable');
   return result;

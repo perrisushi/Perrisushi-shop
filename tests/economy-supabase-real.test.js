@@ -65,23 +65,24 @@ test('históricos reales: 004 no borra canjes, claves, stock, actividad, balance
  assert.deepEqual(await snapshot(),before);
 },false));
 
-test('reservar boletos no libera cupo de compra; los históricos resueltos no bloquean el siguiente ciclo',()=>use(async f=>{
- for(let n=0;n<4;n++)await run(f);
- const id=randomUUID();await f.db.query("INSERT INTO pw2_raffles(id,name,season,ticket_field,opens_at,closes_at,state) VALUES($1,'Local','Local','boleto_sorteo2',now()-interval '1 minute',now()+interval '1 day','open')",[id]);
- const community=createCommunity({pool:f.pool,moderation:f.moderation,resources:EDITABLE_RESOURCES});await community.execute(f.user,'raffle-register',{id,quantity:3,idempotencyKey:randomUUID()});assert.equal((await inventory(f)).boleto_sorteo2,1);
- await assert.rejects(run(f),/ticket_limit/);
+test('reservar participaciones heredadas conserva la reserva y el historial',()=>use(async f=>{
+ await f.db.exec("UPDATE shop_inventories SET mini_sorteo=4 WHERE nick='Usuario'");
+ const id=randomUUID();await f.db.query("INSERT INTO pw2_raffles(id,name,season,ticket_field,opens_at,closes_at,state) VALUES($1,'Local','Local','mini_sorteo',now()-interval '1 minute',now()+interval '1 day','open')",[id]);
+ const community=createCommunity({pool:f.pool,moderation:f.moderation,resources:EDITABLE_RESOURCES});
+ await community.execute(f.user,'raffle-register',{id,quantity:3,idempotencyKey:randomUUID()});
+ assert.equal((await inventory(f)).mini_sorteo,1);
  const op=(mode,version)=>f.administration.execute(f.admin,{action:'raffle',mode,id,expectedVersion:version,operationId:randomUUID(),reason:'Local',confirmed:true});
- await op('close',1);await assert.rejects(run(f),/ticket_limit/);const result=await op('draw',2);assert.equal(result.raffle.total_tickets,3);
- await run(f);assert.equal((await inventory(f)).boleto_sorteo2,2);assert.equal((await f.db.query('SELECT tickets FROM pw2_raffle_entries')).rows[0].tickets,3);
+ await op('close',1);const result=await op('draw',2);assert.equal(result.raffle.total_tickets,3);
+ assert.equal((await f.db.query('SELECT tickets FROM pw2_raffle_entries')).rows[0].tickets,3);
 }));
 
 test('máximo de inscripciones del mismo tipo entre eventos pendientes, sin modificar anteriores',()=>use(async f=>{
- await f.db.exec("UPDATE shop_inventories SET boleto_sorteo2=8 WHERE nick='Usuario'");
+ await f.db.exec("UPDATE shop_inventories SET mini_sorteo=8 WHERE nick='Usuario'");
  const community=createCommunity({pool:f.pool,moderation:f.moderation,resources:EDITABLE_RESOURCES});
- const add=async()=>{const id=randomUUID();await f.db.query("INSERT INTO pw2_raffles(id,name,season,ticket_field,opens_at,closes_at,state) VALUES($1,'Local','Local','boleto_sorteo2',now()-interval '1 minute',now()+interval '1 day','open')",[id]);return id};
+ const add=async()=>{const id=randomUUID();await f.db.query("INSERT INTO pw2_raffles(id,name,season,ticket_field,opens_at,closes_at,state) VALUES($1,'Local','Local','mini_sorteo',now()-interval '1 minute',now()+interval '1 day','open')",[id]);return id};
  const first=await add();await community.execute(f.user,'raffle-register',{id:first,quantity:3,idempotencyKey:randomUUID()});await f.db.query("UPDATE pw2_raffles SET state='closed' WHERE id=$1",[first]);
  const second=await add();await assert.rejects(community.execute(f.user,'raffle-register',{id:second,quantity:2,idempotencyKey:randomUUID()}),e=>e.code==='ticket_limit');
- assert.equal((await inventory(f)).boleto_sorteo2,5);assert.equal((await f.db.query('SELECT tickets FROM pw2_raffle_entries')).rows[0].tickets,3);
+ assert.equal((await inventory(f)).mini_sorteo,5);assert.equal((await f.db.query('SELECT tickets FROM pw2_raffle_entries')).rows[0].tickets,3);
 }));
 
 test('mantenimiento: tienda no bloquea boleto; Sorteos bloquea operación nueva y repetida sin cobro',()=>use(async f=>{

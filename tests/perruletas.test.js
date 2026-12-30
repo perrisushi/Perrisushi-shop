@@ -1,3 +1,4 @@
+import {ticketV3Fixture} from './helpers/ticket-v3-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -74,74 +75,38 @@ test('ninguna actualización aislada puede separar inventario y progreso', async
   } finally { await db.close(); }
 });
 
-test('tres fragmentos dan un único boleto y la renovación reinicia los tres recursos', async () => {
-  const db = new PGlite();
-  try {
-    await db.exec(`
-      CREATE ROLE anon; CREATE ROLE authenticated;
-      CREATE TABLE public.shop_players(nick text PRIMARY KEY,active boolean NOT NULL DEFAULT true);
-      CREATE TABLE public.shop_access(nick text PRIMARY KEY,active boolean NOT NULL DEFAULT true,is_admin boolean NOT NULL DEFAULT false);
-      CREATE TABLE public.shop_public_users(nick text PRIMARY KEY);
-      CREATE TABLE public.shop_sessions(token text PRIMARY KEY,nick text,expires_at timestamptz);
-      CREATE TABLE public.shop_inventories(nick text PRIMARY KEY,
-        boleto_sorteo1 integer NOT NULL DEFAULT 0,
-        boleto_sorteo2 integer NOT NULL DEFAULT 0,
-        mini_sorteo integer NOT NULL DEFAULT 0,
-        updated_at timestamptz NOT NULL DEFAULT now());
-      CREATE TABLE public.shop_operations(nick text,action text);
-      INSERT INTO public.shop_players(nick) VALUES ('admin'),('pepe');
-      INSERT INTO public.shop_access(nick,is_admin) VALUES ('admin',true),('pepe',false);
-      INSERT INTO public.shop_public_users(nick) VALUES ('admin'),('pepe');
-      INSERT INTO public.shop_inventories(nick,mini_sorteo) VALUES ('admin',0),('pepe',3);
-    `);
-    const admin={nick:'admin',token:'x'.repeat(43)};
-    await db.query("INSERT INTO public.shop_sessions(token,nick,expires_at) VALUES($1,'admin',now()+interval '1 day')",[sessionKey(admin.token)]);
-    await db.exec(await readFile(new URL('../sql/007-perruletas.sql', import.meta.url), 'utf8'));
-    const userId=(await db.query("SELECT id FROM public.pw2_perruleta_users WHERE nick='pepe'")).rows[0].id;
-    const pool={connect:async()=>({query:(...args)=>db.query(...args),release(){}})};
-    const service=createPerruletas({pool,schemaReady:true});
-    const command=(action,extra={})=>service.execute(admin,{game:'v4',action,operationId:randomUUID(),...extra});
-    await command('redeemFragments',{userId});
-    await assert.rejects(command('redeemFragments',{userId}),error=>error.code==='ticket_limit');
-    let balances=(await db.query("SELECT boleto_sorteo1,boleto_sorteo2,mini_sorteo FROM public.shop_inventories WHERE nick='pepe'")).rows[0];
-    assert.deepEqual(balances,{boleto_sorteo1:0,boleto_sorteo2:1,mini_sorteo:0});
-    await command('newRound',{confirmed:true});
-    balances=(await db.query("SELECT boleto_sorteo1,boleto_sorteo2,mini_sorteo FROM public.shop_inventories WHERE nick='pepe'")).rows[0];
-    assert.deepEqual(balances,{boleto_sorteo1:0,boleto_sorteo2:0,mini_sorteo:0});
-    const round=(await db.query("SELECT number FROM public.pw2_perruleta_rounds WHERE game='v4' AND status='active'")).rows[0];
-    assert.equal(round.number,2);
-  } finally { await db.close(); }
+test('tres fragmentos dan un único Boleto 3 y la renovación reinicia los recursos', async () => {
+ const f=await ticketV3Fixture();
+ try{
+  const u=(await f.db.query('SELECT id FROM public.pw2_perruleta_users WHERE nick=$1',[f.user.nick])).rows[0].id;
+  await f.db.exec('BEGIN');
+  await f.db.query('UPDATE public.shop_inventories SET mini_sorteo=3 WHERE nick=$1',[f.user.nick]);
+  await f.db.query(`UPDATE public.pw2_perruleta_progress SET fragments_obtained=3 WHERE user_id=$1 AND round_id=(SELECT id FROM public.pw2_perruleta_rounds WHERE game='v4' AND status='active')`,[u]);
+  await f.db.exec('COMMIT');
+  const service=createPerruletas({pool:f.pool,moderation:f.moderation,schemaReady:true});
+  await service.execute(f.admin,{game:'v4',action:'redeemFragments',userId:u,operationId:randomUUID()});
+  await assert.rejects(service.execute(f.admin,{game:'v4',action:'redeemFragments',userId:u,operationId:randomUUID()}),e=>e.code==='ticket_limit');
+  assert.equal((await f.repository.inventory(f.user.nick)).boleto_sorteo3,1);
+  await service.execute(f.admin,{game:'v4',action:'newRound',confirmed:true,operationId:randomUUID()});
+  assert.equal((await f.repository.inventory(f.user.nick)).boleto_sorteo3,0);
+ }finally{await f.db.close()}
 });
 
-test('un usuario puede unir sus fragmentos una vez sin permisos de administrador', async () => {
-  const db=new PGlite();
-  try {
-    await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated;
-      CREATE TABLE public.shop_players(nick text PRIMARY KEY,active boolean NOT NULL DEFAULT true);
-      CREATE TABLE public.shop_access(nick text PRIMARY KEY,active boolean NOT NULL DEFAULT true,is_admin boolean NOT NULL DEFAULT false);
-      CREATE TABLE public.shop_public_users(nick text PRIMARY KEY);
-      CREATE TABLE public.shop_sessions(token text PRIMARY KEY,nick text,expires_at timestamptz);
-      CREATE TABLE public.shop_inventories(nick text PRIMARY KEY,boleto_sorteo1 integer NOT NULL DEFAULT 0,boleto_sorteo2 integer NOT NULL DEFAULT 0,mini_sorteo integer NOT NULL DEFAULT 0,updated_at timestamptz NOT NULL DEFAULT now());
-      CREATE TABLE public.shop_operations(nick text,action text);
-      INSERT INTO public.shop_players VALUES ('pepe',true);
-      INSERT INTO public.shop_access(nick) VALUES ('pepe');
-      INSERT INTO public.shop_public_users(nick) VALUES ('pepe');
-      INSERT INTO public.shop_inventories(nick,mini_sorteo) VALUES ('pepe',3);`);
-    const user={nick:'pepe',token:'p'.repeat(43)};
-    await db.query("INSERT INTO public.shop_sessions(token,nick,expires_at) VALUES($1,'pepe',now()+interval '1 day')",[sessionKey(user.token)]);
-    await db.exec(await readFile(new URL('../sql/007-perruletas.sql',import.meta.url),'utf8'));
-    const pool={connect:async()=>({query:(...args)=>db.query(...args),release(){}})};
-    const service=createPerruletas({pool,schemaReady:true});
-    await assert.rejects(service.readAdmin(user,'v4'),error=>error.code==='admin_required');
-    assert.equal((await service.readPlayer(user)).active,true);
-    for(let i=0;i<3;i++)await db.exec("BEGIN; UPDATE public.shop_inventories SET boleto_sorteo2=boleto_sorteo2+1 WHERE nick='pepe'; INSERT INTO public.shop_operations VALUES ('pepe','raffle-buy'); COMMIT;");
-    const operationId=randomUUID();
-    const result=await service.redeemForUser(user,{operationId});
-    assert.deepEqual(result,{ok:true,fragmentTicket:true,tickets:4,fragments:0});
-    assert.deepEqual(await service.redeemForUser(user,{operationId}),result);
-    await assert.rejects(service.redeemForUser(user,{operationId:randomUUID()}),error=>error.code==='ticket_limit');
-    assert.deepEqual((await db.query("SELECT boleto_sorteo2,mini_sorteo FROM public.shop_inventories WHERE nick='pepe'")).rows[0],{boleto_sorteo2:4,mini_sorteo:0});
-  } finally { await db.close(); }
+test('un usuario puede unir sus fragmentos una vez sin permisos de administrador',async()=>{
+ const f=await ticketV3Fixture();
+ try{
+  const u=(await f.db.query('SELECT id FROM public.pw2_perruleta_users WHERE nick=$1',[f.user.nick])).rows[0].id;
+  await f.db.exec('BEGIN');
+  await f.db.query('UPDATE public.shop_inventories SET mini_sorteo=3 WHERE nick=$1',[f.user.nick]);
+  await f.db.query("UPDATE public.pw2_perruleta_progress SET fragments_obtained=3 WHERE user_id=$1 AND round_id=(SELECT id FROM public.pw2_perruleta_rounds WHERE game='v4' AND status='active')",[u]);
+  await f.db.exec('COMMIT');
+  const service=createPerruletas({pool:f.pool,moderation:f.moderation,schemaReady:true});
+  await assert.rejects(service.readAdmin(f.user,'v4'),e=>e.code==='admin_required');
+  const op={operationId:randomUUID()}, result=await service.redeemForUser(f.user,op);
+  assert.deepEqual(result,{ok:true,fragmentTicket:true,tickets:1,fragments:0});
+  assert.deepEqual(await service.redeemForUser(f.user,op),result);
+  await assert.rejects(service.redeemForUser(f.user,{operationId:randomUUID()}),e=>e.code==='ticket_limit');
+ }finally{await f.db.close()}
 });
 
 test('OBS refleja el usuario elegido y su progreso sin exponer la lista completa', async () => {

@@ -15,22 +15,22 @@ const PAGES = {
   Perfil: ['En Perfil puedes personalizar cómo te ven los demás. Puedes cambiar tu Perrilogo, elegir qué título de logro quieres mostrar y vincular tu cuenta con Google para facilitar el inicio de sesión.'],
   Minijuegos: [
     'En Minijuegos puedes jugar para conseguir **PC (PerriCoins)** y **PG (Polvo de Gema)**.',
-    'Los **PerriCoins** se utilizan para comprar Perriboletos en la tienda y también para conseguir distintos elementos estéticos con los que personalizar tu cuenta.',
+    'Los **PerriCoins** se utilizan para comprar Boletos 3 en la tienda y también para conseguir distintos elementos estéticos con los que personalizar tu cuenta.',
     'El **Polvo de Gema** funciona como moneda dentro de los propios Minijuegos y se utiliza en sus diferentes sistemas y mecánicas.',
-    'Algunos Minijuegos también pueden darte otras recompensas, como Perricofres de Minijuego o Fragmentos de Perriboleto.',
+    'Algunos Minijuegos también pueden darte otras recompensas, como Perricofres de Minijuego o Fragmentos de Boleto 3.',
     'Cada Minijuego funciona de una forma diferente, así que prueba varios y descubre qué puedes conseguir en cada uno.'
   ],
   Perricofre: [
     'El **Perricofre** se consigue en la Perruleta durante los directos de Twitch y contiene distintas recompensas para tu cuenta.\n\nTambién existe el **Perricofre de Minijuego**, que se consigue jugando a los Minijuegos de PerriWeb.',
-    'Ambos pueden darte recursos y premios útiles, y además existe una pequeña posibilidad de conseguir un **Fragmento de Perriboleto** al abrirlos.'
+    'Ambos pueden darte recursos y premios útiles, y además existe una pequeña posibilidad de conseguir un **Fragmento de Boleto 3** al abrirlos.'
   ],
   Sorteos: [
-    'En los **Sorteos** puedes participar usando Perriboletos.\n\nPuedes conseguir hasta **7 Perriboletos por sorteo**: 3 en la Perruleta durante los directos de Twitch,',
-    '3 comprándolos con PerriCoins en la tienda y 1 adicional reuniendo 3 Fragmentos de Perriboleto.\n\nCuantos más Perriboletos consigas, más oportunidades tendrás de ganar cuando se realice el sorteo.',
-    '**No olvides entrar en el apartado de Sorteos cuando vaya a realizarse uno para poder participar.**\n\nCuando empiece un nuevo sorteo, el contador se reiniciará y podrás volver a conseguir tus 7 Perriboletos.'
+    'En los **Sorteos** puedes participar usando Boletos 3.\n\nPuedes conseguir hasta **7 Boletos 3 por sorteo**: 3 en la Perruleta durante los directos de Twitch,',
+    '3 comprándolos con PerriCoins en la tienda y 1 adicional reuniendo 3 Fragmentos de Boleto 3.\n\nCuantos más Boletos 3 consigas, más oportunidades tendrás de ganar cuando se realice el sorteo.',
+    '**No olvides entrar en el apartado de Sorteos cuando vaya a realizarse uno para poder participar.**\n\nCuando empiece un nuevo sorteo, el contador se reiniciará y podrás volver a conseguir tus 7 Boletos 3.'
   ],
   Tienda: [
-    'En la **Tienda** puedes gastar tus **PC (PerriCoins)** para comprar distintos objetos y recompensas dentro de PerriWeb.\n\nAquí podrás conseguir **Perriboletos** para participar en los Sorteos y también elementos estéticos con los que personalizar tu cuenta.',
+    'En la **Tienda** puedes gastar tus **PC (PerriCoins)** para comprar distintos objetos y recompensas dentro de PerriWeb.\n\nAquí podrás conseguir **Boletos 3** para participar en los Sorteos y también elementos estéticos con los que personalizar tu cuenta.',
     'Ve echando un vistazo de vez en cuando, porque todo lo que compres quedará vinculado a tu usuario y podrás utilizarlo desde las distintas secciones de PerriWeb.'
   ]
 };

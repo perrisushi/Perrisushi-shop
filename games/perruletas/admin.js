@@ -1,7 +1,7 @@
 const $ = id => document.getElementById(id);
 let game = 'v4', state = null, csrf = '', busy = false, userId = '';
 const fields = {
-  v4:[['spins_remaining','Giros disponibles'],['direct_tickets','Perriboletos de la ruleta'],['pc_tickets','Perriboletos comprados por PC']],
+  v4:[['spins_remaining','Giros disponibles'],['direct_tickets','Boletos 3 de la ruleta'],['pc_tickets','Boletos 3 comprados por PC']],
   classic:[['amarilla','Gema amarilla'],['azul','Gema azul'],['morada','Gema morada'],['naranja','Gema naranja'],['rosa','Gema rosa']]
 };
 function status(value) { $('status').textContent=value==='perruletas_unavailable'?'No se pueden cargar los datos de las ruletas ahora mismo.':value; }
@@ -36,7 +36,7 @@ function render() {
   $('v4Actions').hidden=game!=='v4';
   $('renew').textContent=game==='v4'?'Iniciar nuevo sorteo':'Iniciar nueva ronda';
   $('renewText').textContent=game==='v4'
-    ? 'Archiva este sorteo y reinicia boleto_sorteo1, boleto_sorteo2 y mini_sorteo. Classic no cambia.'
+    ? 'Archiva este sorteo y reinicia Boleto 3 y fragmentos del sorteo. Classic no cambia.'
     : 'Archiva esta ronda y reinicia las gemas. La Perruleta 4.0 y el inventario no cambian.';
   $('redeem').disabled=busy||!p||p.fragment_ticket||p.pc_tickets>=3;
   $('drawWinner').disabled=busy||game!=='v4'||state.round.status!=='active';
