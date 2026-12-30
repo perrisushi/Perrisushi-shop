@@ -6,6 +6,12 @@ export const homeNoticeCatalog = Object.freeze([
 const notices=homeNoticeCatalog;
 export const homeNoticeArt = file => asset+'notices/'+file;
 const asset='./public/sele-assistant/assets/';
+const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+export function homeNoticeImage(item){
+ if(item?.file&&notices.some(notice=>notice.id===item.id&&notice.file===item.file))return homeNoticeArt(item.file);
+ return item?.hasImage===true&&uuid.test(item.id)&&Number.isSafeInteger(item.version)&&item.version>0
+   ? '/api/news/image?id='+item.id+'&v='+item.version : '';
+}
 
 // Usa el primer párrafo; no encadena encabezados y listas en el aviso.
 export function homeNoticeExcerpt(body,title=''){
@@ -25,6 +31,7 @@ export function createHomeNotices({api,stage,scene,siteOverlay}) {
       <span class="home-news-kicker">Nueva noticia</span>
       <h2 id="home-news-title"></h2>
       <p hidden></p>
+      <img class="home-news-image" alt="" hidden>
     </div>
     <div class="home-news-actions">
       <button type="button" class="textured-button" data-read-news>Ver más</button>
@@ -33,7 +40,14 @@ export function createHomeNotices({api,stage,scene,siteOverlay}) {
   </section>`;
   document.body.append(layer);
   const close=layer.querySelector('.home-notice-close'),readStory=layer.querySelector('[data-read-news]');
-  const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+  const card=layer.querySelector('.home-news-card'),picture=layer.querySelector('.home-news-image');
+  const dialog=layer.querySelector('.home-notice-card');
+  function setVisual(visual){
+    card.classList.toggle('home-news-card--visual',visual);
+    dialog.classList.toggle('home-notice-card--visual',visual);
+    picture.hidden=!visual;
+  }
+  picture.addEventListener('error',()=>{if(current&&!picture.hidden)setVisual(false)});
   let nick=null,dismissed=new Set(),pendingNews=new Set(),nextStory=null,current=null,loading=false,epoch=0,previousFocus=null;
   const localKey=account=>'pw2-home-notices:'+account;
   const newsKey=account=>'pw2-news-pending:'+account;
@@ -42,7 +56,7 @@ export function createHomeNotices({api,stage,scene,siteOverlay}) {
   const localSeen=account=>load(localKey(account),id=>notices.some(item=>item.id===id));
   const canShow=()=>nick&&stage.classList.contains('show-home')&&document.body.dataset.access==='ready'&&siteOverlay.hidden&&document.querySelector('.sele-popup-layer')?.hidden!==false;
   function hide({restore=false}={}){
-    const wasOpen=!layer.hidden;layer.hidden=true;current=null;
+    const wasOpen=!layer.hidden;layer.hidden=true;current=null;picture.removeAttribute('src');setVisual(false);
     if(wasOpen){scene.inert=false;if(restore&&previousFocus?.isConnected)previousFocus.focus({preventScroll:true});previousFocus=null}
   }
   function showNext(){
@@ -58,6 +72,9 @@ export function createHomeNotices({api,stage,scene,siteOverlay}) {
     layer.querySelector('h2').textContent=title;
     const excerpt=layer.querySelector('p');excerpt.hidden=!body;
     excerpt.textContent=body;
+    const image=homeNoticeImage(next);
+    setVisual(Boolean(image));
+    if(image)picture.src=image;else picture.removeAttribute('src');
     previousFocus=document.activeElement;layer.hidden=false;scene.inert=true;
     readStory.focus({preventScroll:true});
   }

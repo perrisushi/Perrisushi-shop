@@ -12,3 +12,11 @@
 .home-notice-close img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 4px #100703a0)}
 .home-notice-close:hover{transform:scale(1.05)}
 .home-news-actions :focus-visible{outline:2px solid #ffe6aa;outline-offset:3px}
+
+/* Carteles completos, sin repetir el título que ya aparece en la imagen. */
+.home-notice-card--visual{width:min(840px,100%);align-items:stretch}
+.home-news-card--visual{display:grid;place-items:center;min-height:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:hidden}
+.home-news-card--visual .home-news-kicker,.home-news-card--visual p{display:none}
+.home-news-card--visual h2{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.home-news-image{display:block;width:100%;height:auto;max-height:calc(100dvh - 118px);object-fit:contain;object-position:center}
+@media(max-height:460px){.home-notice-layer{padding:10px}.home-notice-card{max-height:calc(100dvh - 20px)}.home-news-image{max-height:calc(100dvh - 88px)}}

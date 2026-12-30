@@ -70,7 +70,7 @@ export function createNews({pool,moderation,sourceCompatible=true}={}){
  }
  async function read(user,params){
   if(params.size===1&&params.get('popup')==='1')return tx(user,false,async c=>{
-   const item=(await c.query(`SELECT id,title,left(body,201) AS body FROM public.pw2_news_articles a
+   const item=(await c.query(`SELECT id,title,left(body,201) AS body,version,(image_webp IS NOT NULL) AS "hasImage" FROM public.pw2_news_articles a
      WHERE NOT EXISTS (SELECT 1 FROM public.pw2_news_seen s WHERE s.nick=$1 AND s.article_id=a.id)
      ORDER BY a.published_at DESC,a.id DESC LIMIT 1`,[user.nick])).rows[0];
    return {item:item??null};

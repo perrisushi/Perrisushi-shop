@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {renderNews} from '../src/news.js';
-import {homeNoticeCatalog,homeNoticeArt,homeNoticeExcerpt} from '../src/home-notices.js';
+import {homeNoticeCatalog,homeNoticeArt,homeNoticeExcerpt,homeNoticeImage} from '../src/home-notices.js';
 
 test('Lista todos los avisos ya existentes, conservando su título y su archivo original',async()=>{
  const feed=renderNews('#news');
@@ -57,4 +57,14 @@ test('El aviso toma solo el primer párrafo y no repite el título',()=>{
  assert.equal(homeNoticeExcerpt('Primer párrafo.\n\nQué hacer\nDetalles'), 'Primer párrafo.');
  assert.equal(homeNoticeExcerpt('El mismo título','El mismo título'),'');
  assert.match(homeNoticeExcerpt('Palabra '.repeat(60)),/Palabra…$/);
+});
+
+test('El aviso utiliza la imagen publicada y conserva el título para accesibilidad',()=>{
+ const id='00000000-1000-4000-8000-000000000001';
+ assert.equal(homeNoticeImage({id,hasImage:true,version:3}),'/api/news/image?id='+id+'&v=3');
+ assert.equal(homeNoticeImage({id,hasImage:false,version:3}),'');
+ assert.equal(homeNoticeImage({id:'../bad',hasImage:true,version:3}),'');
+ assert.equal(homeNoticeImage({id,hasImage:true,version:0}),'');
+ const original=homeNoticeCatalog[0];
+ assert.equal(homeNoticeImage(original),homeNoticeArt(original.file));
 });

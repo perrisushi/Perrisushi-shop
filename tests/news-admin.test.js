@@ -48,7 +48,7 @@ test('Noticias: permiso admin, publicación persistente, edición y listado de l
   const popup=who=>read(who,'news?popup=1').then(r=>r.json());
   const dismiss=(who,csrf,body)=>fetch(origin+'/api/news/dismiss',{method:'POST',headers:{cookie:'pw2_session='+who.token,origin,'x-csrf-token':csrf??'','content-type':'application/json'},body:JSON.stringify(body)});
   assert.equal((await popup(user)).item.id,item.id);
-  assert.deepEqual(Object.keys((await popup(user)).item).sort(),['body','id','title']);
+  assert.deepEqual(Object.keys((await popup(user)).item).sort(),['body','hasImage','id','title','version']);
   assert.equal((await dismiss(user,null,{id:item.id})).status,403);
   assert.equal((await dismiss(user,userCsrf,{id:item.id,nick:admin.nick})).status,400);
   assert.equal((await dismiss(user,userCsrf,{id:item.id})).status,200);
@@ -111,6 +111,9 @@ test('Noticias con imagen: conservar, reemplazar, quitar y servir WebP autentica
   const created=await post({...input,image});assert.equal(created.status,200);
   let {item}=await created.json();
   assert.equal(item.hasImage,true);assert.equal(Object.hasOwn(item,'image_webp'),false);
+  const popup=await read(user,'news?popup=1').then(r=>r.json());
+  assert.equal(popup.item.id,item.id);assert.equal(popup.item.hasImage,true);
+  assert.equal(popup.item.version,item.version);assert.equal(Object.hasOwn(popup.item,'image_webp'),false);
   const view=version=>'news/image?id='+input.id+'&v='+version;
   assert.equal((await read(null,view(1))).status,401);
   let served=await read(user,view(1));assert.equal(served.headers.get('content-type'),'image/webp');
